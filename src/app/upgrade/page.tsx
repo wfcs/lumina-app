@@ -52,7 +52,7 @@ export default function UpgradePage() {
 
   return (
     <div className="min-h-screen grid place-items-center px-4 py-10 relative overflow-hidden">
-      <div className="orb h-80 w-80 -top-10 -left-10" style={{ background: "radial-gradient(circle, #00D2FF, transparent 70%)" }} />
+      <div className="orb h-80 w-80 -top-10 -left-10" style={{ background: "radial-gradient(circle, #F29A38, transparent 70%)" }} />
       <div className="relative w-full max-w-2xl">
         <div className="flex flex-col items-center text-center mb-6">
           <LuminaMark size={44} className="mb-3" />

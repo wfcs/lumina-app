@@ -28,26 +28,28 @@
   --warn: #FFB37A;
 }
 .light {
-  /* Branco aconchegante: papel quente + índigo no texto, pêssego no destaque, ciano na ação. */
-  --bg: #FAF6F1;
+  /* Branco Quente (fundo) · Verde Folha (secundária: menu, títulos, links) · Tangerina (destaque: botões).
+     Contraste: verde sobre o fundo 4,7:1; botão tangerina com texto verde-escuro 6,1:1
+     (verde-folha sobre tangerina dá 2,3:1 e reprova); tangerina como texto usa #A3560C. */
+  --bg: #FAF6EF;
   --bg-elev: #FFFFFF;
   --card: #FFFFFF;
-  --card-2: #F6EEE6;
-  --border: #EADFD3;
-  --border-soft: #F2E9DF;
-  --text: #1C1747;       /* índigo */
-  --muted: #5E5884;      /* 6,1:1 sobre o fundo */
-  --accent: #00738E;     /* ciano escurecido p/ texto e linhas (≥4,5:1 sobre o fundo) */
-  --accent-fill: #00D2FF;/* botão em ciano elétrico com texto índigo (9,2:1) */
-  --on-accent: #1C1747;
-  --indigo: #1C1747;
-  --violet: #E8A383;
-  --mint: #1E7F57;
-  --peach: #FFD2B3;
-  --on-peach: #1C1747;
-  --on-peach-muted: #5A4660;
+  --card-2: #F3EDE2;
+  --border: #E6DDCE;
+  --border-soft: #EFE8DC;
+  --text: #1F3327;       /* verde quase preto: 12,5:1 sobre o fundo */
+  --muted: #5B6B5F;      /* 5,3:1 */
+  --accent: #3E7B4F;     /* Verde Folha: links, linhas, série principal */
+  --accent-fill: #F29A38;/* Tangerina: botão */
+  --on-accent: #1F3327;
+  --indigo: #1F3327;
+  --violet: #F29A38;
+  --mint: #2F7A47;       /* positivo */
+  --peach: #FCE3C4;      /* cartão de destaque: tangerina clara */
+  --on-peach: #1F3327;
+  --on-peach-muted: #5A4A3A;
   --danger: #B5385A;
-  --warn: #A15A22;
+  --warn: #A3560C;
 }
 
 * { border-color: var(--border); }
@@ -71,10 +73,10 @@ body::before {
 .light .card { background: var(--card); box-shadow: 0 1px 2px rgba(28,23,71,0.04), 0 10px 28px -18px rgba(120,80,40,0.22); }
 .light body::before { opacity: 0.025; }
 
-/* Menu lateral sempre em Índigo Noturno (60% da paleta), nos dois temas. */
 .sidebar-indigo {
-  --bg-elev: #1C1747; --text: #F5F3FF; --muted: #C9C4F2; --border: #312A66;
-  --accent: #00D2FF; --card-2: #262056; color: var(--text);
+  /* Menu lateral em Verde Folha (texto branco 5,1:1), nos dois temas. */
+  --bg-elev: #3E7B4F; --text: #FFFFFF; --muted: #F0F7F1; --border: #356A44;
+  --accent: #F29A38; --card-2: #356A44; --mint: #F29A38; color: var(--text);
 }
 
 /* Cartão de destaque em pêssego (30% da paleta): 1 por tela, para o número-veredito. */
@@ -90,7 +92,7 @@ body::before {
   background: linear-gradient(100deg, var(--accent), var(--violet));
   -webkit-background-clip: text; background-clip: text; color: transparent;
 }
-.glow-num { text-shadow: 0 0 30px rgba(0,210,255,0.35); }
+.glow-num { text-shadow: none; }
 
 .orb { position: absolute; border-radius: 9999px; filter: blur(48px); opacity: 0.5; pointer-events: none; }
 .num { font-family: 'Space Grotesk', Manrope, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
@@ -98,7 +100,7 @@ body::before {
 ::-webkit-scrollbar { width: 9px; height: 9px; }
 ::-webkit-scrollbar-thumb { background: #312A66; border-radius: 9999px; }
 ::-webkit-scrollbar-track { background: transparent; }
-.light ::-webkit-scrollbar-thumb { background: #EBCFB9; }
+.light ::-webkit-scrollbar-thumb { background: #DCCFBC; }
 
 /* ── Componentes adaptados do React Bits (src/components/fx) ── */
 /* Spotlight Card: luz ciano segue o ponteiro em cartões clicáveis. */

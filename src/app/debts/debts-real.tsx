@@ -118,7 +118,7 @@ export function DebtsReal({ plan, asOf, banks, settle }: { plan: DebtPlan; asOf:
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
         <Card className="p-4 card-peach"><div className="text-xs text-muted">Total devido</div><Kpi v={k.totalOwed} /><div className="text-xs text-muted">empréstimos {mask(kpi(k.loanBalance))} + faturas {mask(kpi(k.billsToConfirm))}</div></Card>
         <Card className="p-4"><div className="text-xs text-muted">Juros do mês (est.)</div><Kpi v={k.monthlyInterest} /><div className="text-xs text-muted">custo médio {pct(k.avgRate)} a.m. sobre o saldo</div></Card>
-        <Card className="p-4"><div className="text-xs text-muted">Parcelas do mês (est.)</div><Kpi v={k.monthlyInstallments} /><div className="text-xs text-muted">{plan.activeLoans.length} contrato(s) · último em {my(k.lastDueDate)}</div></Card>
+        <Card className="p-4"><div className="text-xs text-muted">Parcelas do mês{plan.activeLoans.some((l) => l.installmentEstimated) ? " (est.)" : ""}</div><Kpi v={k.monthlyInstallments} /><div className="text-xs text-muted">{plan.activeLoans.length} contrato(s) · último em {my(k.lastDueDate)}</div></Card>
         <Card className="p-4"><div className="text-xs text-muted">Faturas a confirmar</div><Kpi v={k.billsToConfirm} />
           <div className="text-xs">{k.billsToConfirmCount > 0 ? <Pill tone="danger">{k.billsToConfirmCount} sem pagamento visível</Pill> : <span className="text-muted">nenhuma pendente</span>}</div></Card>
       </div>
@@ -151,7 +151,7 @@ export function DebtsReal({ plan, asOf, banks, settle }: { plan: DebtPlan; asOf:
             <div key={l.id} className="py-2.5 border-b border-[var(--border)] last:border-0 text-sm">
               <div className="flex justify-between gap-3"><span className="truncate">{loanLabel(l.name)} · {pct(l.rate ?? 0, 2)} a.m.</span><span className="num font-semibold">{mask(reais(l.outstanding_balance))}</span></div>
               <div className="my-1.5"><Bar share={l.paidShare} color="var(--accent)" track="color-mix(in srgb, var(--accent) 30%, transparent)" h={8} /></div>
-              <div className="text-xs text-muted">{l.installments_paid ?? 0} de {l.installments_total ?? "?"} pagas · parcela {l.installmentEstimated ? "est. " : ""}{mask(reais(l.installment))} · fim {my(l.due_date)}</div>
+              <div className="text-xs text-muted">{l.installments_paid ?? 0} de {l.installments_total ?? "?"} pagas · parcela {l.installmentSource === "estimada" ? "est. " : ""}{mask(reais(l.installment))}{l.installmentSource === "contrato" ? " (contrato)" : ""} · fim {my(l.due_date)}</div>
               {settle.installments[l.id] && <SettleLine v={settle.installments[l.id]} all={settle.allOut} label={`Parcela de ${settle.monthLabel}`} />}
             </div>
           ))}
@@ -179,7 +179,7 @@ export function DebtsReal({ plan, asOf, banks, settle }: { plan: DebtPlan; asOf:
         <ul className="mt-2 space-y-1 list-disc pl-5">
           <li>Total devido = saldo devedor dos empréstimos + faturas vencidas sem pagamento visível. O limite usado do cartão não entra, para não contar a mesma compra duas vezes.</li>
           <li>Juros do mês = Σ (saldo × taxa mensal do contrato). Custo médio = juros do mês ÷ saldo total (ponderado pelo saldo, não média simples das taxas).</li>
-          <li>Parcela = valor informado pelo banco; quando vem zerada, estimada pela tabela Price: saldo × i ÷ (1 − (1 + i)^−n), n = parcelas restantes. Pode diferir da real (seguro, IOF, arredondamento).</li>
+          <li>Parcela = valor do contrato (CCB) quando cadastrado; senão o informado pelo banco; quando vem zerado, estimada pela tabela Price: saldo × i ÷ (1 − (1 + i)^−n), n = parcelas restantes. A estimativa pode diferir da real (seguro, IOF, juros desde a assinatura).</li>
           <li>Ordem: faturas vencidas sem pagamento visível → faturas abertas (pagar o total) → empréstimos da maior para a menor taxa (avalanche).</li>
           <li>&quot;Confirmar&quot; não quer dizer vencida: o pagamento pode ter sido feito e ainda não ter refletido no Open Finance.</li>
           <li>Recomendação apenas. O Lumina não faz pagamentos.</li>

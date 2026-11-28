@@ -31,7 +31,7 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen grid place-items-center px-4 relative overflow-hidden">
       {/* React Bits · Soft Aurora: fundo animado em ciano e pêssego, só nesta tela. */}
-      <SoftAurora className="absolute inset-0 pointer-events-none" color1="#00D2FF" color2="#FFD2B3"
+      <SoftAurora className="absolute inset-0 pointer-events-none" color1="#3E7B4F" color2="#F29A38"
         speed={0.35} brightness={0.7} opacity={0.55} enableMouseInteraction={false} clickPulse={false} />
 
       <div className="relative w-full max-w-sm">

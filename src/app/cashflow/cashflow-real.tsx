@@ -10,7 +10,7 @@ import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recha
 import { TrendingUp, TrendingDown } from "lucide-react";
 
 const tt = { background: "var(--card)", border: "1px solid var(--border)", borderRadius: 12, color: "var(--text)", fontSize: 12 };
-const PALETTE = ["#00D2FF", "#FFD2B3", "#4FCE9A", "#8C84D8", "#7FE6FF", "#F4B860", "#F0839F", "#E8A383", "#5B8DEF", "#C9C4F2"];
+const PALETTE = ["#3E7B4F", "#F29A38", "#7FB48B", "#C98A4B", "#2F5D3A", "#F6C08A", "#B5385A", "#8A9A8E", "#5E8C6A", "#D9C7A8"];
 
 export function CashflowReal({ transactions, categories }: { transactions: DbTransaction[]; categories: UserCategory[] }) {
   const resolver = makeResolver(categories);
@@ -46,7 +46,7 @@ export function CashflowReal({ transactions, categories }: { transactions: DbTra
   // Mosaico: 8 maiores + "Outros", para não virar arco-íris.
   const top = byCat.slice(0, 8);
   const rest = byCat.slice(8).reduce((s, c) => s + c.value, 0);
-  const tiles = rest > 0 ? [...top, { name: "Outros", value: rest, color: "#A9A5CF" }] : top;
+  const tiles = rest > 0 ? [...top, { name: "Outros", value: rest, color: "#D9CFC0" }] : top;
   const period = months.length ? `${months[0].label} a ${months[months.length - 1].label}` : "";
 
   return (
@@ -110,7 +110,7 @@ export function CashflowReal({ transactions, categories }: { transactions: DbTra
             {tiles.map((c) => {
               const size = Math.max(90, (c.value / byCat[0].value) * 220);
               return (
-                <div key={c.name} className="rounded-lg p-3 text-[#1C1747] flex flex-col justify-between" style={{ background: c.color, width: size, minHeight: 92 }}>
+                <div key={c.name} className="rounded-lg p-3 text-[#1F3327] flex flex-col justify-between" style={{ background: c.color, width: size, minHeight: 92 }}>
                   <span className="text-xs font-medium opacity-90 truncate">{c.name}</span>
                   <Money value={c.value} className="font-bold" />
                 </div>

@@ -60,7 +60,7 @@ export function Sidebar() {
               >
                 {active && (
                   <span className="absolute inset-0 rounded-xl border border-[var(--accent)]/30"
-                        style={{ background: "linear-gradient(100deg, rgba(0,210,255,0.16), rgba(255,210,179,0.06))" }} />
+                        style={{ background: "linear-gradient(100deg, rgba(242,154,56,0.22), rgba(255,255,255,0.04))" }} />
                 )}
                 {active && <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-1 rounded-full bg-[var(--mint)] shadow-glow-mint" />}
                 <Icon size={18} className={cn("relative shrink-0", active ? "text-[var(--mint)]" : "")} />

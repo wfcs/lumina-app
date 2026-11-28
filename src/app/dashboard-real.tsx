@@ -15,7 +15,7 @@ import { ArrowRight, ArrowUpRight, Sparkles, Wallet, ChevronLeft, ChevronRight }
 import { useState } from "react";
 import { monthSummary, monthsAvailable, isCardPayment } from "@/lib/month-summary";
 
-const PALETTE = ["#00D2FF", "#FFD2B3", "#4FCE9A", "#8C84D8", "#7FE6FF", "#F4B860", "#F0839F", "#E8A383", "#5B8DEF", "#C9C4F2"];
+const PALETTE = ["#3E7B4F", "#F29A38", "#7FB48B", "#C98A4B", "#2F5D3A", "#F6C08A", "#B5385A", "#8A9A8E", "#5E8C6A", "#D9C7A8"];
 const pad = (n: number) => String(n).padStart(2, "0");
 
 export function DashboardReal({ accounts, transactions, connections, categories, investments, loans }: { accounts: DbAccount[]; transactions: DbTransaction[]; connections: DbConnection[]; categories: UserCategory[]; investments: DbInvestment[]; loans: DbDebt[] }) {

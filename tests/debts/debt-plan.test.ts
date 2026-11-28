@@ -105,3 +105,18 @@ describe("D-03 nome do contrato só com dígitos finais", () => {
       .toBe("CREDITO ECONSIGNADO REFIN ITAU …374");
   });
 });
+
+describe("D-04 parcela do contrato (CCB) vence a estimativa", () => {
+  it("usa R$ 2.342,84 do …374 e R$ 1.542,61 do …302 em vez da tabela Price", () => {
+    const withContract = loans.map((l) => ({ ...l, contract_installment: l.id === "a" ? 1542.61 : l.id === "b" ? 2342.84 : null }));
+    const p = buildDebtPlan({ loans: withContract, cards: [], bills: [], today: TODAY });
+    const by = new Map(p.activeLoans.map((l) => [l.id, l]));
+    expect(by.get("b")).toMatchObject({ installment: 2342.84, installmentEstimated: false, installmentSource: "contrato" });
+    expect(by.get("a")).toMatchObject({ installment: 1542.61, installmentEstimated: false, installmentSource: "contrato" });
+    expect(p.kpis.monthlyInstallments).toBeCloseTo(3885.45, 2);
+  });
+  it("sem contrato e sem valor do banco, continua estimando", () => {
+    const p = buildDebtPlan({ loans, cards: [], bills: [], today: TODAY });
+    expect(p.activeLoans[0]).toMatchObject({ installmentEstimated: true, installmentSource: "estimada" });
+  });
+});

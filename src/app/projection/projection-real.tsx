@@ -57,7 +57,7 @@ export function ProjectionReal({ accounts, transactions }: { accounts: DbAccount
         <div className="h-64">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={data}>
-              <defs><linearGradient id="pj" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#00D2FF" stopOpacity={0.3} /><stop offset="100%" stopColor="#00D2FF" stopOpacity={0} /></linearGradient></defs>
+              <defs><linearGradient id="pj" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#3E7B4F" stopOpacity={0.3} /><stop offset="100%" stopColor="#3E7B4F" stopOpacity={0} /></linearGradient></defs>
               <XAxis dataKey="label" tick={{ fontSize: 12, fill: "var(--muted)" }} axisLine={false} tickLine={false} />
               <YAxis width={64} tick={{ fontSize: 11, fill: "var(--muted)" }} axisLine={false} tickLine={false} tickFormatter={(v: number) => brl(v).replace(",00", "")} />
               <Tooltip contentStyle={tt} formatter={(v: number) => brl(v)} />

@@ -16,7 +16,7 @@ export default function OnboardingPage() {
 
   return (
     <div className="min-h-screen grid place-items-center px-4 relative overflow-hidden">
-      <div className="orb h-72 w-72 -top-10 right-0" style={{ background: "radial-gradient(circle, #00D2FF, transparent 70%)" }} />
+      <div className="orb h-72 w-72 -top-10 right-0" style={{ background: "radial-gradient(circle, #F29A38, transparent 70%)" }} />
       <div className="relative w-full max-w-md">
         <div className="card p-6">
           <LuminaMark size={44} className="mb-4" />

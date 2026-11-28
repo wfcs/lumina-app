@@ -8,12 +8,15 @@ export interface LoanIn {
   id: string; name: string; outstanding_balance: number; rate: number | null;
   installments_total: number | null; installments_paid: number | null;
   installment_amount: number | null; due_date: string | null;
+  /** parcela do contrato (CCB), cadastrada à mão; vence a do banco e a estimativa */
+  contract_installment?: number | null;
 }
 export interface CardIn { id: string; institution: string; used: number; limit: number | null }
 export interface BillIn { account_id: string; due_date: string | null; total_amount: number; status: string }
 
 export interface LoanOut extends LoanIn {
   remaining: number; installment: number; installmentEstimated: boolean;
+  installmentSource: "contrato" | "banco" | "estimada";
   monthlyInterest: number; paidShare: number;
 }
 export interface CardOut extends CardIn { utilization: number | null; alert: boolean; lastBill: BillIn | null }
@@ -43,11 +46,14 @@ export function buildDebtPlan(input: { loans: LoanIn[]; cards: CardIn[]; bills: 
     const total = l.installments_total ?? 0;
     const remaining = Math.max(0, total - (l.installments_paid ?? 0));
     const rate = l.rate ?? 0;
-    const informed = (l.installment_amount ?? 0) > 0;
+    // Ordem: contrato (CCB) → valor do banco → estimativa Price.
+    const contract = Number(l.contract_installment ?? 0);
+    const bank = Number(l.installment_amount ?? 0);
+    const installmentSource = contract > 0 ? "contrato" as const : bank > 0 ? "banco" as const : "estimada" as const;
     return {
-      ...l, remaining,
-      installment: informed ? Number(l.installment_amount) : pricePmt(l.outstanding_balance, rate, remaining),
-      installmentEstimated: !informed,
+      ...l, remaining, installmentSource,
+      installment: contract > 0 ? contract : bank > 0 ? bank : pricePmt(l.outstanding_balance, rate, remaining),
+      installmentEstimated: installmentSource === "estimada",
       monthlyInterest: l.outstanding_balance * rate,
       paidShare: total > 0 ? (l.installments_paid ?? 0) / total : 0,
     };

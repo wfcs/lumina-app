@@ -80,13 +80,15 @@ export interface DbDebt {
   id: string; name: string; outstanding_balance: number; rate: number | null;
   installments_total: number | null; installments_paid: number | null;
   installment_amount: number | null; due_date: string | null; updated_at: string | null;
+  contract_installment: number | null;
 }
 export async function getDebts(): Promise<DbDebt[]> {
   const supabase = createClient();
   const { data } = await supabase
     .from("debts")
-    .select("id, name, outstanding_balance, rate, installments_total, installments_paid, installment_amount, due_date, updated_at");
-  return (data ?? []).map((d: any) => ({ ...d, outstanding_balance: Number(d.outstanding_balance), rate: d.rate == null ? null : Number(d.rate) }));
+    .select("id, name, outstanding_balance, rate, installments_total, installments_paid, installment_amount, due_date, updated_at, contract_installment");
+  return (data ?? []).map((d: any) => ({ ...d, outstanding_balance: Number(d.outstanding_balance), rate: d.rate == null ? null : Number(d.rate),
+    contract_installment: d.contract_installment == null ? null : Number(d.contract_installment) }));
 }
 
 export interface DbCardBill { account_id: string; due_date: string | null; total_amount: number; status: string }
