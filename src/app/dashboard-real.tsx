@@ -14,6 +14,7 @@ import { makeResolver } from "@/lib/cat-resolve";
 import { ArrowRight, ArrowUpRight, Sparkles, Wallet, ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { monthSummary, monthsAvailable, isCardPayment } from "@/lib/month-summary";
+import { countable, makeIsInternal } from "@/lib/internal-transfer";
 
 const PALETTE = Array.from({ length: 10 }, (_, i) => `var(--chart-${i + 1})`); // cores no globals.css, por tema
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -40,9 +41,13 @@ export function DashboardReal({ accounts, transactions, connections, categories,
   const [month, setMonth] = useState(months[0] ?? todayStr.slice(0, 7));
   const idx = months.indexOf(month);
   const monthLabel = new Date(`${month}-15T12:00:00`).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
-  const sum = monthSummary(activeTx, typeByAccount, month);
+  // Entre contas próprias não é entrada nem saída (ver src/lib/internal-transfer.ts).
+  const isInternal = makeIsInternal(categories);
+  const counted = countable(activeTx, isInternal);
+  const moved = activeTx.filter((t) => t.date.startsWith(month) && t.amount < 0 && isInternal(t)).reduce((s, t) => s - t.amount, 0);
+  const sum = monthSummary(counted, typeByAccount, month);
   const income = sum.income, expense = sum.expense;
-  const monthTx = activeTx.filter((t) => t.date.startsWith(month) && !isCardPayment(t, typeByAccount.get(t.account_id)));
+  const monthTx = counted.filter((t) => t.date.startsWith(month) && !isCardPayment(t, typeByAccount.get(t.account_id)));
 
   // Distribuição por categoria — top 4
   const catMap = new Map<string, number>();
@@ -75,7 +80,7 @@ export function DashboardReal({ accounts, transactions, connections, categories,
     const d = new Date(now.getFullYear(), now.getMonth() - (5 - i), 1);
     const key = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
     const label = d.toLocaleDateString("pt-BR", { month: "short" }).replace(".", "");
-    const mtx = activeTx.filter((t) => t.date.startsWith(key) && !isCardPayment(t, typeByAccount.get(t.account_id)));
+    const mtx = counted.filter((t) => t.date.startsWith(key) && !isCardPayment(t, typeByAccount.get(t.account_id)));
     return {
       label,
       in: mtx.filter((t) => t.amount > 0).reduce((s, t) => s + t.amount, 0),
@@ -145,7 +150,7 @@ export function DashboardReal({ accounts, transactions, connections, categories,
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 mt-2">
           <p className="text-xs text-muted">
-            {sum.count} lançamentos{sum.internal > 0 && <> · pagamentos de fatura entre suas contas ({brl(sum.internal)}) não contam como entrada nem saída</>}.
+            {sum.count} lançamentos{(sum.internal > 0 || moved > 0) && <> · {[sum.internal > 0 && `pagamentos de fatura (${brl(sum.internal)})`, moved > 0 && `transferências entre suas contas (${brl(moved)})`].filter(Boolean).join(" e ")} não contam como entrada nem saída</>}.
           </p>
           <Link href="/transactions" className="text-[var(--accent)] text-xs font-semibold inline-flex items-center gap-1 min-h-[44px]">Ver transações <ArrowRight size={12} /></Link>
         </div>

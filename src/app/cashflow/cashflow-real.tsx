@@ -10,12 +10,15 @@ import { biggestJump, heatmap, kpis, recurring, topCategories, topCounterparties
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 import Link from "next/link";
 import { Heatmap, Ledger, Mosaic, Note, RankList, TopTx } from "./sections";
+import { countable, makeIsInternal } from "@/lib/internal-transfer";
 
 const tt = { background: "var(--card)", border: "1px solid var(--border)", borderRadius: 12, color: "var(--text)", fontSize: 12 };
 const PALETTE = Array.from({ length: 10 }, (_, i) => `var(--chart-${i + 1})`); // cores no globals.css, por tema
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 
-export function CashflowReal({ transactions, categories }: { transactions: DbTransaction[]; categories: UserCategory[] }) {
+export function CashflowReal({ transactions: all, categories }: { transactions: DbTransaction[]; categories: UserCategory[] }) {
+  // Entre contas próprias não é entrada nem saída: fica fora de todos os números da tela.
+  const transactions = countable(all, makeIsInternal(categories));
   const fmt = useUI((s) => s.amountFormat);
   const resolver = makeResolver(categories);
   const labelOf = (t: CfTx) => resolver.parentLabel(t as DbTransaction);

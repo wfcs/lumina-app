@@ -9,6 +9,7 @@ import { shortDate } from "@/lib/format";
 import type { DbTransaction, UserCategory } from "@/lib/data";
 import { makeResolver } from "@/lib/cat-resolve";
 import { categoryPtBr } from "@/lib/categories-ptbr";
+import { makeIsInternal } from "@/lib/internal-transfer";
 import type { RuleTx, StoredRule } from "@/lib/rules";
 import { setTransactionCategory, setManyCategories, createCategoryFor } from "./actions";
 import { RulePanel, Toast, type RuleSeed } from "./rule-panel";
@@ -71,9 +72,11 @@ export function TransactionsReal({ transactions, categories, rules }: { transact
     [inPeriod, uncategorized, view, cat, q, resolver]
   );
 
-  const income = rows.filter((t) => t.amount > 0).reduce((s, t) => s + t.amount, 0);
-  const expense = rows.filter((t) => t.amount < 0).reduce((s, t) => s + Math.abs(t.amount), 0);
-  const uncOut = uncategorized.filter((t) => t.amount < 0).reduce((s, t) => s + Math.abs(t.amount), 0);
+  // Totais sem as transferências entre contas próprias (só mudam o dinheiro de lugar).
+  const isInternal = useMemo(() => makeIsInternal(categories), [categories]);
+  const income = rows.filter((t) => t.amount > 0 && !isInternal(t)).reduce((s, t) => s + t.amount, 0);
+  const expense = rows.filter((t) => t.amount < 0 && !isInternal(t)).reduce((s, t) => s + Math.abs(t.amount), 0);
+  const uncOut = uncategorized.filter((t) => t.amount < 0 && !isInternal(t)).reduce((s, t) => s + Math.abs(t.amount), 0);
   const pctDone = inPeriod.length ? Math.round(((inPeriod.length - uncategorized.length) / inPeriod.length) * 100) : 100;
   const acceptable = uncategorized.map((t) => ({ t, s: suggestionFor(t) })).filter((x) => x.s);
 

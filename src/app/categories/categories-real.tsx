@@ -4,6 +4,7 @@ import { Card, CardTitle } from "@/components/ui/card";
 import { Money } from "@/components/ui/money";
 import type { DbTransaction, UserCategory } from "@/lib/data";
 import { makeResolver } from "@/lib/cat-resolve";
+import { makeIsInternal } from "@/lib/internal-transfer";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import { brl } from "@/lib/format";
 
@@ -31,7 +32,8 @@ export function CategoriesReal({ transactions, categories }: { transactions: DbT
 
   const selected = `${year}-${month}`;
   const monthLabel = `${MESES[Number(month) - 1]} de ${year}`;
-  const monthExp = useMemo(() => transactions.filter((t) => t.date.startsWith(selected) && t.amount < 0), [transactions, selected]);
+  const isInternal = useMemo(() => makeIsInternal(categories), [categories]);
+  const monthExp = useMemo(() => transactions.filter((t) => t.date.startsWith(selected) && t.amount < 0 && !isInternal(t)), [transactions, selected, isInternal]);
 
   // Distribuição por categoria-pai
   const dist = useMemo(() => group(monthExp.map((t) => ({ key: resolver.parentLabel(t), value: Math.abs(t.amount) }))), [monthExp, resolver]);

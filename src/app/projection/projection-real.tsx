@@ -2,7 +2,8 @@
 import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Money } from "@/components/ui/money";
-import type { DbAccount, DbTransaction } from "@/lib/data";
+import type { DbAccount, DbTransaction, UserCategory } from "@/lib/data";
+import { countable, makeIsInternal } from "@/lib/internal-transfer";
 import { brl } from "@/lib/format";
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine } from "recharts";
 import { AlertTriangle, TrendingUp } from "lucide-react";
@@ -10,7 +11,8 @@ import { AlertTriangle, TrendingUp } from "lucide-react";
 const tt = { background: "var(--card)", border: "1px solid var(--border)", borderRadius: 12, color: "var(--text)", fontSize: 12 };
 const MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 
-export function ProjectionReal({ accounts, transactions }: { accounts: DbAccount[]; transactions: DbTransaction[] }) {
+export function ProjectionReal({ accounts, transactions: all, categories }: { accounts: DbAccount[]; transactions: DbTransaction[]; categories: UserCategory[] }) {
+  const transactions = countable(all, makeIsInternal(categories)); // entre contas não é receita nem despesa
   const start = accounts.filter((a) => (a.type ?? "").toUpperCase() !== "CREDIT").reduce((s, a) => s + a.balance, 0);
 
   // Só o que já aconteceu: parcelas lançadas para meses futuros distorciam a média.

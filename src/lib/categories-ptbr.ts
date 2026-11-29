@@ -70,6 +70,7 @@ const MAP: Record<string, string> = {
   "other": "Outros",
   "transfer - pix": "Pix",
   "transferência entre contas": "Entre contas",
+  "transferência mesma pessoa": "Entre contas",
   "transfer - ted": "TED/DOC",
   "transfer - doc": "TED/DOC",
   "bookstore": "Livros",
