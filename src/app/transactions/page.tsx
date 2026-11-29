@@ -6,13 +6,18 @@ import { TransactionsMock } from "./transactions-mock";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { Clock } from "lucide-react";
+import type { StoredRule } from "@/lib/rules";
 
 export default async function TransactionsPage() {
   if (!(await hasConnection())) return <TransactionsMock />;
   const supabase = createClient();
   await supabase.rpc("ensure_default_categories");
   await autocategorize();
-  const [transactions, categories] = await Promise.all([getTransactions(8000), getUserCategories()]);
+  const [transactions, categories, rulesRes] = await Promise.all([
+    getTransactions(8000), getUserCategories(),
+    supabase.from("rules").select("id, name, priority, enabled, conditions, actions").order("priority"),
+  ]);
+  const rules = (rulesRes.data ?? []) as StoredRule[];
   if (transactions.length === 0) {
     return (
       <div>
@@ -25,5 +30,5 @@ export default async function TransactionsPage() {
       </div>
     );
   }
-  return <TransactionsReal transactions={transactions} categories={categories} />;
+  return <TransactionsReal transactions={transactions} categories={categories} rules={rules} />;
 }

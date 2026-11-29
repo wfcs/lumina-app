@@ -8,7 +8,7 @@ import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import { brl } from "@/lib/format";
 
 const tt = { background: "var(--card)", border: "1px solid var(--border)", borderRadius: 12, color: "var(--text)", fontSize: 12 };
-const PALETTE = ["#3E7B4F", "#F29A38", "#7FB48B", "#C98A4B", "#2F5D3A", "#F6C08A", "#B5385A", "#8A9A8E", "#5E8C6A", "#D9C7A8"];
+const PALETTE = Array.from({ length: 10 }, (_, i) => `var(--chart-${i + 1})`); // cores no globals.css, por tema
 const MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 const selectCls = "h-9 px-3 rounded-xl border border-[var(--border)] bg-[var(--card-2)] text-sm text-[var(--text)] outline-none focus:border-[var(--accent)]";
 const pad = (n: number) => String(n).padStart(2, "0");

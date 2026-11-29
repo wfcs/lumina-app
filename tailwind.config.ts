@@ -11,9 +11,9 @@ const config: Config = {
         violet2: "#FCE3C4",
         mint: "#4FCE9A",
         peach: "#FCE3C4",
-        positive: "#4FCE9A",
-        danger: "#F0839F",
-        warn: "#A3560C",
+        positive: "rgb(var(--positive-rgb) / <alpha-value>)",
+        danger: "rgb(var(--danger-rgb) / <alpha-value>)",
+        warn: "rgb(var(--warn-rgb) / <alpha-value>)",
         neutral: "#8A9A8E",
       },
       fontFamily: {

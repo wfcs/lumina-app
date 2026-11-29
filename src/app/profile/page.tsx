@@ -3,6 +3,16 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Gift, Shield, Bell, CreditCard } from "lucide-react";
+import { useState } from "react";
+import { useUI } from "@/lib/store";
+import { money, type AmountFormat } from "@/lib/format";
+import { saveAmountFormat } from "@/lib/prefs/amount-format";
+
+const FORMAT_OPTIONS: { value: AmountFormat; title: string }[] = [
+  { value: "full", title: "Completo, com centavos" },
+  { value: "mil", title: "Abreviado (padrão brasileiro)" },
+  { value: "k", title: "Abreviado (K / M)" },
+];
 
 export default function ProfilePage() {
   async function manageSubscription() {
@@ -46,7 +56,38 @@ export default function ProfilePage() {
             </div>
           </div>
         </Card>
+
+        <Card className="lg:col-span-2">
+          <CardTitle>Preferências · exibição de valores</CardTitle>
+          <AmountFormatPicker />
+        </Card>
       </div>
+    </div>
+  );
+}
+
+function AmountFormatPicker() {
+  const current = useUI((s) => s.amountFormat);
+  const [note, setNote] = useState<string | null>(null);
+  async function pick(f: AmountFormat) {
+    setNote(null);
+    const r = await saveAmountFormat(f);
+    if (r.error) setNote(r.error);
+  }
+  return (
+    <div>
+      <p className="text-sm text-muted mb-3">Vale para o app inteiro. Abaixo de R$ 1.000 o valor aparece sempre completo; passe o mouse num valor abreviado para ver o completo.</p>
+      <div role="radiogroup" aria-label="Exibição de valores" className="grid sm:grid-cols-3 gap-3">
+        {FORMAT_OPTIONS.map((o) => (
+          <label key={o.value} className={`cursor-pointer rounded-2xl border p-4 transition-colors focus-within:ring-2 focus-within:ring-[var(--accent-fill)] ${current === o.value ? "border-[var(--accent-fill)] bg-[color-mix(in_srgb,var(--accent-fill)_10%,transparent)]" : "border-[var(--border)] hover:border-[var(--accent)]"}`}>
+            <input type="radio" name="amount-format" value={o.value} checked={current === o.value} onChange={() => pick(o.value)} className="sr-only" />
+            <div className="text-sm font-semibold">{o.title}</div>
+            <div className="num text-xl font-bold mt-1">{money(41921.97, o.value)}</div>
+            <div className="text-xs text-muted mt-1">{money(1254380.1, o.value)} · {money(12.5, o.value)}</div>
+          </label>
+        ))}
+      </div>
+      {note && <p className="text-xs text-warn mt-3">{note}</p>}
     </div>
   );
 }

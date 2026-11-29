@@ -9,7 +9,7 @@ import { Landmark, CreditCard, Info, PiggyBank, HandCoins } from "lucide-react";
 
 type Row = { id: string; name: string; sub: string; value: number; icon: "bank" | "inv" | "card" | "loan" };
 const ICON = { bank: Landmark, inv: PiggyBank, card: CreditCard, loan: HandCoins };
-const PALETTE = ["#3E7B4F", "#F29A38", "#7FB48B", "#C98A4B", "#2F5D3A", "#F6C08A", "#B5385A", "#8A9A8E", "#5E8C6A", "#D9C7A8"];
+const PALETTE = Array.from({ length: 10 }, (_, i) => `var(--chart-${i + 1})`); // cores no globals.css, por tema
 
 function RowList({ rows, total, tone }: { rows: Row[]; total: number; tone: "asset" | "debt" }) {
   return (

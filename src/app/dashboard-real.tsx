@@ -15,7 +15,7 @@ import { ArrowRight, ArrowUpRight, Sparkles, Wallet, ChevronLeft, ChevronRight }
 import { useState } from "react";
 import { monthSummary, monthsAvailable, isCardPayment } from "@/lib/month-summary";
 
-const PALETTE = ["#3E7B4F", "#F29A38", "#7FB48B", "#C98A4B", "#2F5D3A", "#F6C08A", "#B5385A", "#8A9A8E", "#5E8C6A", "#D9C7A8"];
+const PALETTE = Array.from({ length: 10 }, (_, i) => `var(--chart-${i + 1})`); // cores no globals.css, por tema
 const pad = (n: number) => String(n).padStart(2, "0");
 
 export function DashboardReal({ accounts, transactions, connections, categories, investments, loans }: { accounts: DbAccount[]; transactions: DbTransaction[]; connections: DbConnection[]; categories: UserCategory[]; investments: DbInvestment[]; loans: DbDebt[] }) {
@@ -266,7 +266,7 @@ export function DashboardReal({ accounts, transactions, connections, categories,
             <div className="space-y-3.5 mt-1">
               {topCats.map((c) => (
                 <div key={c.name} className="flex items-center gap-3">
-                  <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: c.color, boxShadow: `0 0 10px ${c.color}66` }} />
+                  <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: c.color, boxShadow: `0 0 10px color-mix(in srgb, ${c.color} 40%, transparent)` }} />
                   <span className="text-sm font-semibold w-28 truncate">{c.name}</span>
                   <div className="flex-1 h-2 rounded-full bg-[var(--card-2)] overflow-hidden">
                     <motion.div className="h-full rounded-full" style={{ background: c.color }}

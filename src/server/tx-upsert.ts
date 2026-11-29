@@ -2,7 +2,10 @@
 // colunas da Fase 0 (erro PGRST204 do PostgREST), regrava sem elas.
 type DB = any;
 
-const PHASE0_COLUMNS = ["installment_number", "installment_total", "original_description", "source"] as const;
+const PHASE0_COLUMNS = [
+  "installment_number", "installment_total", "original_description", "source",
+  "counterparty_name", "counterparty_doc_masked", // migração 20261129120000
+] as const;
 
 export async function upsertTransactions(supabase: DB, rows: Record<string, unknown>[]) {
   const first = await supabase.from("transactions").upsert(rows, { onConflict: "pluggy_transaction_id" });

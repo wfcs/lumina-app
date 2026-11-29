@@ -4,9 +4,11 @@ import { Sidebar } from "@/components/layout/sidebar";
 import { Header } from "@/components/layout/header";
 import { FeedbackWidget } from "@/components/feedback-widget";
 import { SpotlightLayer } from "@/components/fx/spotlight";
+import { useLoadAmountFormat } from "@/lib/prefs/amount-format";
 
 export function AuthShell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
+  useLoadAmountFormat();
   const bare = path === "/login" || path === "/onboarding" || path === "/upgrade" || path.startsWith("/connect") || path.startsWith("/auth");
 
   if (bare) return <div id="__app"><SpotlightLayer />{children}</div>;

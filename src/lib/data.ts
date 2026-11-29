@@ -12,6 +12,8 @@ export interface DbConnection {
 export interface DbTransaction {
   id: string; account_id: string; description: string | null; amount: number;
   type: string | null; date: string; category: string | null; category_id: string | null;
+  /** migração 20261129120000; ausentes enquanto não aplicada */
+  counterparty_name?: string | null; category_source?: string | null;
 }
 
 export async function hasConnection(): Promise<boolean> {
@@ -44,14 +46,15 @@ export async function getTransactions(limit = 200): Promise<DbTransaction[]> {
   // O Supabase devolve no máximo 1.000 linhas por consulta: lê em páginas até `limit`.
   const supabase = createClient();
   const out: DbTransaction[] = [];
+  const BASE = "id, account_id, description, amount, type, date, category, category_id";
+  let cols = `${BASE}, counterparty_name, category_source`;
   for (let from = 0; from < limit; from += 1000) {
     const to = Math.min(from + 1000, limit) - 1;
-    const { data } = await supabase
-      .from("transactions")
-      .select("id, account_id, description, amount, type, date, category, category_id")
-      .order("date", { ascending: false }).order("id")
-      .range(from, to);
-    out.push(...(data ?? []));
+    const page = () => supabase.from("transactions").select(cols)
+      .order("date", { ascending: false }).order("id").range(from, to);
+    let { data, error } = await page();
+    if (error && cols !== BASE) { cols = BASE; ({ data, error } = await page()); } // banco sem a migração nova
+    out.push(...((data ?? []) as unknown as DbTransaction[]));
     if (!data || data.length < to - from + 1) break;
   }
   return out;

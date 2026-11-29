@@ -2,30 +2,44 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ── Índigo Noturno 60% · Pêssego Claro 30% · Ciano Elétrico 10% ──
-   Índigo #1C1747 (cartões) · Pêssego #FFD2B3 (cartão de destaque, séries secundárias)
-   Ciano #00D2FF (ação, foco, série principal). Texto sobre ciano/pêssego = índigo
-   (branco sobre ciano dá 1,8:1 e reprova no WCAG). */
+/* ── Tema escuro na paleta Branco Quente / Verde Folha / Tangerina ──
+   Fundo verde quase preto, cartões em verde-floresta, texto em Branco Quente.
+   Verde Folha clareado (#8FD1A3) para links e série principal; Tangerina segue no botão.
+   Contraste sobre o cartão #18291F: texto 14,2:1 · muted 8,2:1 · verde 8,6:1 ·
+   tangerina 6,9:1 · botão tangerina com texto #1F3327 6,1:1. */
 :root, .dark {
-  --bg: #120E30;         /* índigo mais escuro: cartões se destacam do fundo */
-  --bg-elev: #161238;
-  --card: #1C1747;       /* Índigo Noturno */
-  --card-2: #262056;
-  --border: #312A66;
-  --border-soft: #262056;
-  --text: #F5F3FF;       /* 15,2:1 sobre o cartão */
-  --muted: #A9A5CF;      /* 7,1:1 sobre o cartão */
-  --accent: #00D2FF;     /* Ciano Elétrico (9,2:1 sobre o cartão) */
-  --accent-fill: #00D2FF;
-  --on-accent: #1C1747;  /* texto sobre ciano */
-  --indigo: #FFD2B3;
-  --violet: #FFD2B3;     /* par do gradiente ciano → pêssego */
-  --mint: #4FCE9A;       /* positivo/dinheiro */
-  --peach: #FFD2B3;      /* Pêssego Claro */
-  --on-peach: #1C1747;
-  --on-peach-muted: #5A4660;
+  --bg: #0F1A14;         /* verde quase preto: cartões se destacam do fundo */
+  --bg-elev: #13211A;
+  --card: #18291F;
+  --card-2: #20352A;
+  --border: #2C4637;
+  --border-soft: #20352A;
+  --text: #FAF6EF;       /* Branco Quente */
+  --muted: #B3C2B6;
+  --accent: #8FD1A3;     /* Verde Folha clareado: links, linhas, série principal */
+  --accent-fill: #F29A38;/* Tangerina: botão */
+  --on-accent: #1F3327;
+  --indigo: #FAF6EF;
+  --violet: #F29A38;     /* par do gradiente verde → tangerina */
+  --mint: #6FD192;       /* positivo */
+  --peach: #FCE3C4;      /* cartão de destaque: tangerina clara (texto 10,8:1) */
+  --on-peach: #1F3327;
+  --on-peach-muted: #5A4A3A;
   --danger: #F0839F;
-  --warn: #FFB37A;
+  --warn: #F5B06A;
+  /* canais RGB para as cores do Tailwind com opacidade (text-danger, bg-danger/10…) */
+  --danger-rgb: 240 131 159;
+  --positive-rgb: 111 209 146;
+  --warn-rgb: 245 176 106;
+  /* gráficos: todas ≥ 5,7:1 sobre o cartão e com texto escuro legível por cima */
+  --chart-1: #8FD1A3; --chart-2: #F29A38; --chart-3: #5FAF7C; --chart-4: #E0A86A; --chart-5: #C5E6CF;
+  --chart-6: #F6C08A; --chart-7: #F0839F; --chart-8: #A9B8AD; --chart-9: #7CC4B0; --chart-10: #D9C7A8;
+  --chart-other: #8FA093;
+  --on-chart: #0F1A14;
+  /* texto sobre cada cor de gráfico (mapa de categorias): todas claras no escuro → texto escuro */
+  --on-chart-1: #0F1A14; --on-chart-2: #0F1A14; --on-chart-3: #0F1A14; --on-chart-4: #0F1A14; --on-chart-5: #0F1A14;
+  --on-chart-6: #0F1A14; --on-chart-7: #0F1A14; --on-chart-8: #0F1A14; --on-chart-9: #0F1A14; --on-chart-10: #0F1A14;
+  --on-chart-other: #0F1A14;
 }
 .light {
   /* Branco Quente (fundo) · Verde Folha (secundária: menu, títulos, links) · Tangerina (destaque: botões).
@@ -50,6 +64,18 @@
   --on-peach-muted: #5A4A3A;
   --danger: #B5385A;
   --warn: #A3560C;
+  --danger-rgb: 181 56 90;
+  --positive-rgb: 47 122 71;
+  --warn-rgb: 163 86 12;
+  /* gráficos: todas ≥ 3:1 sobre o cartão branco (WCAG 1.4.11) e distintas entre si (ΔE ≥ 17) */
+  --chart-1: #3E7B4F; --chart-2: #D9740B; --chart-3: #2A7F8E; --chart-4: #9A5B26; --chart-5: #6B7A1F;
+  --chart-6: #B5385A; --chart-7: #8A4F7D; --chart-8: #4A6FA5; --chart-9: #5F6B73; --chart-10: #A88345;
+  --chart-other: #8C887E;
+  --on-chart: #1F3327;
+  /* texto sobre cada cor (mapa de categorias), todos ≥ 4,6:1: branco nas escuras, quase preto nas médias */
+  --on-chart-1: #FFFFFF; --on-chart-2: #0F1A14; --on-chart-3: #FFFFFF; --on-chart-4: #FFFFFF; --on-chart-5: #FFFFFF;
+  --on-chart-6: #FFFFFF; --on-chart-7: #FFFFFF; --on-chart-8: #FFFFFF; --on-chart-9: #FFFFFF; --on-chart-10: #0F1A14;
+  --on-chart-other: #0F1A14;
 }
 
 * { border-color: var(--border); }
@@ -98,12 +124,12 @@ body::before {
 .num { font-family: 'Space Grotesk', Manrope, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
 
 ::-webkit-scrollbar { width: 9px; height: 9px; }
-::-webkit-scrollbar-thumb { background: #312A66; border-radius: 9999px; }
+::-webkit-scrollbar-thumb { background: #2C4637; border-radius: 9999px; }
 ::-webkit-scrollbar-track { background: transparent; }
 .light ::-webkit-scrollbar-thumb { background: #DCCFBC; }
 
 /* ── Componentes adaptados do React Bits (src/components/fx) ── */
-/* Spotlight Card: luz ciano segue o ponteiro em cartões clicáveis. */
+/* Spotlight Card: luz da cor de destaque segue o ponteiro em cartões clicáveis. */
 a.card, .card.spotlight { isolation: isolate; transition: transform .2s ease, border-color .2s ease; }
 a.card::after, .card.spotlight::after {
   content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1;
@@ -122,7 +148,7 @@ a.card:hover { transform: translateY(-2px); }
 }
 @keyframes shiny { from { background-position: 125% 0; } to { background-position: -125% 0; } }
 
-/* Border Glow: borda com luz girando, ciano → pêssego. */
+/* Border Glow: borda com luz girando, destaque → tangerina clara. */
 @property --bg-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
 .border-glow { position: relative; border-radius: 14px; }
 .border-glow::before {
@@ -133,8 +159,12 @@ a.card:hover { transform: translateY(-2px); }
 }
 @keyframes bg-spin { to { --bg-angle: 360deg; } }
 
+/* Barras de ranking crescem da esquerda ao abrir (Fluxo de Caixa). */
+@keyframes grow { from { transform: scaleX(0); } }
+
 @media (prefers-reduced-motion: reduce) {
   .shiny-text { animation: none; -webkit-text-fill-color: currentColor; background: none; }
   .border-glow::before { animation: none; background: linear-gradient(90deg, var(--accent), var(--peach)); }
   a.card:hover { transform: none; }
+  [class*="animate-[grow"] { animation: none !important; }
 }

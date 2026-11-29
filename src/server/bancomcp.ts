@@ -1,6 +1,6 @@
 // Banco MCP (MCP.AI) — agregação Open Finance via Pluggy. Somente leitura.
 import { mapStatus, signedAmount } from "./pluggy";
-import { flattenLoans, txExtras } from "./mappers";
+import { counterparty, flattenLoans, txExtras } from "./mappers";
 import { saveExtras } from "./sync-extras";
 import { upsertTransactions } from "./tx-upsert";
 
@@ -170,6 +170,7 @@ export async function syncBancoMcp(supabase: any, userId: string) {
               category: t.category ?? t.categoryName ?? null,
               currency: t.currencyCode ?? t.currency ?? "BRL",
               ...txExtras(t),
+              ...counterparty(t),
             };
           }).filter((r: any) => r.date && r.pluggy_transaction_id !== "bancomcp:undefined");
           if (rows.length) {

@@ -34,6 +34,26 @@ export function txExtras(t: Raw) {
   };
 }
 
+/** CPF/CNPJ só com o miolo visível (R-SEG-02): 12345678901 → •••.456.789-•• */
+export function maskDoc(doc: unknown): string | null {
+  const d = String(doc ?? "").replace(/\D/g, "");
+  if (d.length === 11) return `•••.${d.slice(3, 6)}.${d.slice(6, 9)}-••`;
+  if (d.length === 14) return `••.${d.slice(2, 5)}.${d.slice(5, 8)}/••••-••`;
+  return null;
+}
+
+/** Quem recebeu (saída) ou pagou (entrada) — vem do paymentData da Pluggy (Pix/TED). */
+export function counterparty(t: Raw) {
+  const pd = t.paymentData ?? t.payment_data ?? {};
+  const out = String(t.type ?? "").toUpperCase() === "DEBIT" || (num(t.amount) ?? 0) < 0;
+  const party = (out ? pd.receiver : pd.payer) ?? {};
+  const name = typeof party.name === "string" && party.name.trim() ? party.name.trim().slice(0, 120) : null;
+  return {
+    counterparty_name: name,
+    counterparty_doc_masked: name ? maskDoc(party.documentNumber?.value ?? party.document) : null,
+  };
+}
+
 export function mapInvestment(i: Raw) {
   return {
     provider_id: String(i.id ?? i.investment_id),

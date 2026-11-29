@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="pt-BR" class="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Lumina · Preview para aprovação</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+<style>
+/* Tokens copiados de src/app/globals.css (mesma paleta do app) */
+.light{--bg:#FAF6EF;--card:#FFFFFF;--card-2:#F3EDE2;--border:#E6DDCE;--text:#1F3327;--muted:#5B6B5F;--accent:#3E7B4F;--fill:#F29A38;--on-fill:#1F3327;--peach:#FCE3C4;--on-peach:#1F3327;--mint:#2F7A47;--danger:#B5385A;--warn:#A3560C;--ink:#3E7B4F;--heat:62,123,79}
+.dark{--bg:#0F1A14;--card:#18291F;--card-2:#20352A;--border:#2C4637;--text:#FAF6EF;--muted:#B3C2B6;--accent:#8FD1A3;--fill:#F29A38;--on-fill:#1F3327;--peach:#FCE3C4;--on-peach:#1F3327;--mint:#6FD192;--danger:#F0839F;--warn:#F5B06A;--ink:#8FD1A3;--heat:143,209,163}
+.light{--t0:#8C887E;--t1:#3E7B4F;--t2:#D9740B;--t3:#2A7F8E;--t4:#9A5B26;--t5:#6B7A1F;--t6:#B5385A;--t7:#8A4F7D;--t8:#4A6FA5;--o0:#0F1A14;--o1:#fff;--o2:#0F1A14;--o3:#fff;--o4:#fff;--o5:#fff;--o6:#fff;--o7:#fff;--o8:#fff}
+.dark{--t0:#8FA093;--t1:#8FD1A3;--t2:#F29A38;--t3:#5FAF7C;--t4:#E0A86A;--t5:#C5E6CF;--t6:#F6C08A;--t7:#F0839F;--t8:#A9B8AD;--o0:#0F1A14;--o1:#0F1A14;--o2:#0F1A14;--o3:#0F1A14;--o4:#0F1A14;--o5:#0F1A14;--o6:#0F1A14;--o7:#0F1A14;--o8:#0F1A14}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--text);font:14px/1.45 Manrope,sans-serif;-webkit-font-smoothing:antialiased;transition:background .25s,color .25s}
+.num,h1,h2{font-family:'Space Grotesk',Manrope,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.muted{color:var(--muted)}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--fill);outline-offset:2px}
+
+/* Barra de controle do preview (não faz parte do app) */
+.rig{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 24px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px dashed var(--border)}
+.rig b{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-right:auto}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:999px;padding:3px;background:var(--card)}
+.seg button{border:0;background:none;padding:6px 14px;border-radius:999px;cursor:pointer;font-weight:600;font-size:13px;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--bg)}
+.light .seg button[aria-pressed=true]{color:#fff}
+
+.wrap{max-width:1180px;margin:0 auto;padding:28px 24px 80px}
+.tabs{display:flex;gap:28px;border-bottom:1px solid var(--border);margin:6px 0 26px}
+.tabs button{border:0;background:none;padding:10px 0;font-weight:700;cursor:pointer;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-2px}
+.tabs button[aria-selected=true]{color:var(--text);border-color:var(--fill)}
+.tabs small{font-weight:600;color:var(--muted);margin-left:6px}
+h1{font-size:30px}
+.sub{margin:4px 0 22px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:20px}
+.label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
+.btn{border:0;border-radius:12px;padding:9px 16px;font-weight:700;cursor:pointer}
+.btn-fill{background:var(--fill);color:var(--on-fill)}
+.btn-ghost{background:transparent;border:1px solid var(--border)}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);background:var(--card);border-radius:999px;padding:7px 14px;font-weight:600;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--peach);color:var(--on-peach);border-color:transparent}
+.chip .n{font-family:'Space Grotesk';background:var(--fill);color:var(--on-fill);border-radius:999px;padding:0 8px;font-size:12px}
+.new{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.08em;color:var(--warn);border:1px solid currentColor;border-radius:6px;padding:1px 6px;margin-left:8px;vertical-align:middle}
+
+/* ── Transações ── */
+.triage{display:grid;grid-template-columns:auto 1fr auto;gap:22px;align-items:center;background:var(--peach);color:var(--on-peach);border-radius:20px;padding:18px 22px;margin:14px 0 16px}
+.triage .big{font-size:40px;font-weight:700;line-height:1}
+.track{height:10px;border-radius:99px;background:color-mix(in srgb,var(--on-peach) 14%,transparent);overflow:hidden}
+.track i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .6s cubic-bezier(.22,1,.36,1)}
+.light .triage .track i{background:#3E7B4F}
+.dark .triage .track i{background:#3E7B4F}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700;padding:10px 14px;border-bottom:1px solid var(--border)}
+td{padding:12px 14px;border-bottom:1px solid var(--border);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tr.leaving{animation:leave .45s forwards}
+@keyframes leave{to{opacity:0;transform:translateX(24px)}}
+.sel{height:32px;border-radius:10px;border:1px solid var(--border);background:var(--card-2);padding:0 8px;font-size:12px;max-width:190px}
+.sel.none{border-style:dashed;border-color:var(--warn)}
+.sug{display:inline-flex;gap:6px;align-items:center;margin-left:8px;font-size:12px;color:var(--muted)}
+.sug button{border:1px dashed var(--accent);background:none;color:var(--accent);border-radius:8px;padding:3px 8px;font-weight:700;cursor:pointer;font-size:12px}
+.amt{text-align:right;font-weight:700}
+.neg{color:var(--danger)} .pos{color:var(--mint)}
+
+/* Painel "Criar regra?" — a âncora: a regra é uma frase */
+.rule{position:fixed;left:50%;bottom:24px;transform:translate(-50%,140%);width:min(760px,calc(100% - 32px));background:var(--card);border:1px solid var(--border);border-radius:22px;padding:20px 22px;box-shadow:0 24px 60px -20px rgba(0,0,0,.45);transition:transform .45s cubic-bezier(.22,1,.36,1);z-index:30}
+.rule.open{transform:translate(-50%,0)}
+.sentence{font-family:'Space Grotesk';font-size:21px;line-height:1.9;margin:6px 0 12px}
+.slot{display:inline-block;border:0;border-bottom:3px solid var(--fill);background:color-mix(in srgb,var(--fill) 12%,transparent);border-radius:8px 8px 2px 2px;padding:0 8px;font-weight:700;cursor:pointer;font-family:inherit;font-size:inherit;line-height:1.5}
+select.slot{appearance:none}
+.match{display:flex;flex-wrap:wrap;gap:16px;align-items:center;font-size:13px;margin-bottom:14px}
+.match label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.row-end{display:flex;gap:10px;justify-content:flex-end}
+.toast{position:fixed;top:70px;right:24px;background:var(--accent);color:var(--bg);font-weight:700;border-radius:14px;padding:12px 16px;opacity:0;transform:translateY(-8px);transition:.3s;z-index:40}
+.light .toast{color:#fff}
+.toast.on{opacity:1;transform:none}
+.rules-list li{display:grid;grid-template-columns:1fr auto auto;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--border);list-style:none}
+.rules-list li:last-child{border:0}
+.rules-list ul{padding:0}
+.pill{font-size:12px;font-weight:700;border-radius:99px;padding:3px 10px;background:var(--card-2)}
+
+/* ── Fluxo de Caixa ── */
+.ledger{display:grid;grid-template-columns:repeat(5,1fr);border:1px solid var(--border);border-radius:20px;background:var(--card);overflow:hidden;margin-bottom:18px}
+.ledger>div{padding:18px 20px;border-right:1px solid var(--border)}
+.ledger>div:last-child{border:0}
+.ledger .v{font-size:24px;font-weight:700;margin-top:6px}
+.ledger .hint{font-size:12px;margin-top:2px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
+.rank{list-style:none;padding:0;margin-top:12px;counter-reset:r}
+.rank li{display:grid;grid-template-columns:28px 1fr auto;gap:4px 10px;align-items:baseline;padding:7px 0}
+.rank li::before{counter-increment:r;content:counter(r,decimal-leading-zero);font-family:'Space Grotesk';font-size:12px;color:var(--muted)}
+.rank .bar{grid-column:2/4;height:6px;border-radius:99px;background:var(--card-2);overflow:hidden}
+.rank .bar i{display:block;height:100%;background:var(--ink);border-radius:99px;transform-origin:left;animation:grow .9s cubic-bezier(.22,1,.36,1) both}
+.rank li:first-child .bar i{background:var(--fill)}
+.rank li.unc .bar i{background:repeating-linear-gradient(45deg,var(--warn) 0 4px,transparent 4px 8px)}
+.rank .pct{font-size:12px;color:var(--muted);margin-left:6px}
+@keyframes grow{from{transform:scaleX(0)}}
+.notes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.note{border-left:4px solid var(--fill);padding:4px 0 4px 14px}
+.note .n{font-family:'Space Grotesk';font-size:34px;font-weight:700;line-height:1.1}
+.heat{display:grid;grid-template-columns:34px repeat(7,1fr);gap:4px;margin-top:12px;font-size:11px}
+.heat span{aspect-ratio:1.6;border-radius:6px}
+.heat em{font-style:normal;color:var(--muted);align-self:center}
+.mosaic{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.tile{border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;justify-content:space-between;min-height:84px;min-width:132px}
+.tile span{font-size:12px;font-weight:600;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tile b{font-family:'Space Grotesk';font-size:15px;white-space:nowrap}
+.before .tile{min-width:0;min-height:72px}
+.before .tile b{overflow:hidden;text-overflow:clip}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.tag{font-size:11px;font-weight:800;letter-spacing:.08em}
+
+/* ── Preferências ── */
+.pref{display:grid;grid-template-columns:1.1fr 1fr;gap:18px}
+.opt{display:grid;grid-template-columns:22px 1fr;gap:4px 12px;padding:14px;border:1px solid var(--border);border-radius:16px;cursor:pointer;margin-top:10px}
+.opt:has(input:checked){border-color:var(--fill);background:color-mix(in srgb,var(--fill) 8%,transparent)}
+.opt .ex{grid-column:2;font-family:'Space Grotesk';font-size:20px;font-weight:700}
+.specimen li{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border);list-style:none}
+.specimen ul{padding:0}
+[hidden]{display:none!important}
+@media (max-width:860px){.ledger{grid-template-columns:1fr 1fr}.grid2,.notes,.pref,.cmp{grid-template-columns:1fr}.triage{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="rig" role="region" aria-label="Controles do preview">
+  <b>Preview para aprovação · dados fictícios</b>
+  <span class="seg" role="group" aria-label="Tema">
+    <button data-theme="light" aria-pressed="true">Claro</button><button data-theme="dark" aria-pressed="false">Escuro</button>
+  </span>
+  <span class="seg" role="group" aria-label="Exibição de valores">
+    <button data-fmt="full" aria-pressed="true">R$ 41.921,97</button><button data-fmt="mil" aria-pressed="false">R$ 41,9 mil</button><button data-fmt="k" aria-pressed="false">R$ 41,9K</button>
+  </span>
+</div>
+
+<main class="wrap">
+  <nav class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="tx">1 · Transações <small>filtro + regras</small></button>
+    <button role="tab" aria-selected="false" data-tab="cf">2 · Fluxo de Caixa <small>enriquecido</small></button>
+    <button role="tab" aria-selected="false" data-tab="pf">3 · Perfil <small>exibição de valores</small></button>
+  </nav>
+
+  <!-- 1. TRANSAÇÕES -->
+  <section id="tx" role="tabpanel">
+    <h1>Transações</h1>
+    <p class="sub muted">Movimentações reais — classifique nas suas categorias</p>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+      <select class="sel" style="height:36px"><option>2026</option></select>
+      <select class="sel" style="height:36px"><option>Novembro</option></select>
+      <button class="chip" id="chipAll" aria-pressed="false">Todas</button>
+      <button class="chip" id="chipUnc" aria-pressed="true">Sem categoria <span class="n" id="uncN">0</span><span class="new">NOVO</span></button>
+      <button class="chip" id="chipRules" aria-pressed="false">Regras <span class="pill" id="rulesN">2</span><span class="new">NOVO</span></button>
+    </div>
+
+    <div class="triage" id="triage">
+      <div><div class="big num" id="uncBig">0</div><div style="font-size:12px;font-weight:600">sem categoria</div></div>
+      <div>
+        <div style="display:flex;justify-content:space-between;font-weight:700;margin-bottom:8px"><span><span class="money" data-v="0" id="uncSum"></span> ainda sem destino conhecido</span><span id="pctTxt">0%</span></div>
+        <div class="track"><i id="pctBar" style="width:0"></i></div>
+        <div style="font-size:12px;margin-top:6px">Categorize para o Fluxo de Caixa mostrar para onde o dinheiro vai de verdade. A sugestão vem da categoria do banco.</div>
+      </div>
+      <button class="btn btn-fill" id="acceptAll">Aceitar todas as sugestões</button>
+    </div>
+
+    <div class="card" style="padding:0" id="txCard">
+      <table><thead><tr><th>Descrição</th><th>Categoria</th><th>Data</th><th style="text-align:right">Valor</th></tr></thead><tbody id="txBody"></tbody></table>
+    </div>
+
+    <div class="card rules-list" id="rulesCard" hidden>
+      <div style="display:flex;justify-content:space-between;align-items:center"><div><div class="label">Regras de categorização</div><p class="muted" style="margin-top:4px">Rodam a cada sincronização, em ordem. Nunca sobrescrevem o que você categorizou à mão.</p></div><button class="btn btn-ghost">＋ Nova regra</button></div>
+      <ul id="rulesUl" style="margin-top:8px"></ul>
+    </div>
+  </section>
+
+  <!-- 2. FLUXO DE CAIXA -->
+  <section id="cf" role="tabpanel" hidden>
+    <h1>Fluxo de Caixa</h1>
+    <p class="sub muted">Entradas, saídas e para onde foi o dinheiro · jun/26 a nov/26 (novembro parcial)</p>
+    <div class="ledger">
+      <div><div class="label">Entradas</div><div class="v num pos money" data-v="168285.72"></div><div class="hint muted">6 meses</div></div>
+      <div><div class="label">Saídas</div><div class="v num neg money" data-v="-164543.65"></div><div class="hint muted">6 meses</div></div>
+      <div><div class="label">Resultado</div><div class="v num pos money" data-v="3742.07"></div><div class="hint muted">entradas − saídas</div></div>
+      <div><div class="label">Taxa de poupança</div><div class="v num">2,2%</div><div class="hint muted">resultado ÷ entradas</div></div>
+      <div><div class="label">Gasto médio/dia</div><div class="v num money" data-v="-904.09"></div><div class="hint muted">saídas ÷ 182 dias</div></div>
+    </div>
+
+    <div class="grid2">
+      <div class="card"><div class="label">Top 10 categorias de gasto</div><ol class="rank" id="rkCat"></ol></div>
+      <div class="card"><div class="label">Top 10 pessoas e estabelecimentos</div><ol class="rank" id="rkWho"></ol></div>
+    </div>
+
+    <div class="card" style="margin-bottom:18px">
+      <div class="label">Padrões identificados</div>
+      <div class="notes" style="margin-top:14px">
+        <div class="note"><div class="n">38%</div><b>dos gastos caem no fim de semana</b><p class="muted" style="font-size:13px">Sábado concentra <span class="money" data-v="-21400"></span> no período, puxado por Mercado e Lazer.</p></div>
+        <div class="note"><div class="n">+41%</div><b>Alimentação fora acima da média</b><p class="muted" style="font-size:13px">Projeção de novembro vs. média de ago–out (mês parcial, ajustado pelos dias).</p></div>
+        <div class="note"><div class="n">6</div><b>gastos recorrentes detectados</b><p class="muted" style="font-size:13px">Somam <span class="money" data-v="-1847.30"></span>/mês. Mesmo recebedor e valor ±5% por 3+ meses.</p></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:24px;margin-top:22px" class="cmp">
+        <div><div class="label">Quando o dinheiro sai · saídas por dia × semana do mês</div><div class="heat" id="heat"></div></div>
+        <div><div class="label">Top 10 transações</div><ol class="rank" id="rkTx"></ol></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="label">Para onde foi o dinheiro · correção das caixinhas</div>
+      <div class="cmp" style="margin-top:10px">
+        <div class="before"><div class="tag" style="color:var(--danger)">ANTES — valor cortado</div><div class="mosaic" id="mosBefore"></div></div>
+        <div><div class="tag" style="color:var(--accent)">DEPOIS — largura mínima, nome em 2 linhas, valor inteiro</div><div class="mosaic" id="mosAfter"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. PERFIL -->
+  <section id="pf" role="tabpanel" hidden>
+    <h1>Perfil</h1>
+    <p class="sub muted">Conta, notificações, privacidade e plano</p>
+    <div class="pref">
+      <div class="card">
+        <div class="label">Preferências · Exibição de valores <span class="new">NOVO</span></div>
+        <p class="muted" style="margin-top:6px">Vale para o app inteiro. Passe o mouse num valor abreviado para ver o completo.</p>
+        <label class="opt"><input type="radio" name="fmt" value="full" checked /><b>Completo, com centavos</b><span class="ex">R$ 41.921,97</span></label>
+        <label class="opt"><input type="radio" name="fmt" value="mil" /><b>Abreviado (padrão brasileiro)</b><span class="ex">R$ 41,9 mil</span></label>
+        <label class="opt"><input type="radio" name="fmt" value="k" /><b>Abreviado (K / M)</b><span class="ex">R$ 41,9K</span></label>
+        <p class="muted" style="font-size:12px;margin-top:12px">Valores abaixo de R$ 1.000 sempre aparecem completos. Escolha 2 de 3 opções na decisão 1.</p>
+      </div>
+      <div class="card specimen">
+        <div class="label">Como fica</div>
+        <ul style="margin-top:8px">
+          <li><span>Transferências</span><b class="num money" data-v="-41921.97"></b></li>
+          <li><span>Saldo do mês</span><b class="num money neg" data-v="-2346.42"></b></li>
+          <li><span>Patrimônio total</span><b class="num money" data-v="1254380.10"></b></li>
+          <li><span>Café</span><b class="num money" data-v="-12.50"></b></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="rule" id="rule" role="dialog" aria-labelledby="ruleTitle">
+  <div style="display:flex;justify-content:space-between;align-items:center"><div class="label" id="ruleTitle">Categoria alterada · criar regra?</div><button class="btn btn-ghost" id="ruleX" aria-label="Fechar" style="padding:4px 10px">✕</button></div>
+  <div class="sentence">Sempre que <select class="slot" id="rType"><option>um Pix enviado</option><option>qualquer transação</option><option>uma compra no cartão</option></select>
+    for para <button class="slot" id="rWho">Maria S.</button>
+    → categorizar como <select class="slot" id="rCat"></select></div>
+  <div class="match">
+    <span><b id="rCount">11 transações passadas</b> casam (<span class="money" id="rSum" data-v="-15400"></span>)</span>
+    <label><input type="checkbox" checked /> aplicar às 9 sem categoria</label>
+    <label><input type="checkbox" /> sobrescrever 2 que você categorizou à mão</label>
+  </div>
+  <div class="row-end"><button class="btn btn-ghost" id="ruleOnce">Só desta vez</button><button class="btn btn-fill" id="ruleSave">Criar regra</button></div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+let FMT = "full";
+function money(v) {
+  const a = Math.abs(v), sg = v < 0 ? "-" : "";
+  if (FMT === "full" || a < 1000) return sg + a.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const [d, u] = a >= 1e6 ? [a / 1e6, FMT === "k" ? "M" : " mi"] : [a / 1e3, FMT === "k" ? "K" : " mil"];
+  const s = d.toLocaleString("pt-BR", { maximumFractionDigits: d >= 100 ? 0 : d >= 10 ? 1 : 2 });
+  return `${sg}R$ ${s}${u}`;
+}
+function paint() {
+  document.querySelectorAll(".money").forEach((el) => {
+    const v = +el.dataset.v; el.textContent = money(v);
+    el.title = v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  });
+}
+function setFmt(f) {
+  FMT = f;
+  document.querySelectorAll("[data-fmt]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.fmt === f));
+  document.querySelectorAll('input[name=fmt]').forEach((r) => (r.checked = r.value === f));
+  paint();
+}
+document.querySelectorAll("[data-fmt]").forEach((b) => b.onclick = () => setFmt(b.dataset.fmt));
+document.querySelectorAll('input[name=fmt]').forEach((r) => r.onchange = () => setFmt(r.value));
+document.querySelectorAll("[data-theme]").forEach((b) => b.onclick = () => {
+  document.documentElement.className = b.dataset.theme;
+  document.querySelectorAll("[data-theme]").forEach((x) => x.setAttribute("aria-pressed", x === b));
+  heat();
+});
+document.querySelectorAll("[role=tab]").forEach((t) => t.onclick = () => {
+  document.querySelectorAll("[role=tab]").forEach((x) => x.setAttribute("aria-selected", x === t));
+  document.querySelectorAll("[role=tabpanel]").forEach((p) => (p.hidden = p.id !== t.dataset.tab));
+});
+
+/* ── Transações (fictícias) ── */
+const CATS = ["Moradia", "Alimentação", "Mercado", "Transporte", "Saúde", "Lazer", "Educação", "Assinaturas", "Pets", "Compras"];
+const TX = [
+  { d: "Transferência enviada pelo Pix - Maria S.", who: "Maria S.", v: -1400, dt: "27/11", sug: "Transferências", cat: null },
+  { d: "Compra no débito - Mercado Bom Preço", who: "Mercado Bom Preço", v: -486.32, dt: "26/11", sug: "Mercado", cat: null },
+  { d: "Pix recebido - Carlos M.", who: "Carlos M.", v: 350, dt: "25/11", sug: "Transferências", cat: null },
+  { d: "Posto Avenida", who: "Posto Avenida", v: -220, dt: "24/11", sug: "Transporte", cat: null },
+  { d: "Transferência enviada pelo Pix - Ana P.", who: "Ana P.", v: -180, dt: "22/11", sug: "Transferências", cat: null },
+  { d: "Farmácia Vida", who: "Farmácia Vida", v: -96.4, dt: "21/11", sug: "Saúde", cat: null },
+  { d: "Netflix.com", who: "Netflix", v: -55.9, dt: "20/11", sug: "Assinaturas", cat: "Assinaturas" },
+  { d: "Pet Feliz Rações", who: "Pet Feliz", v: -212.75, dt: "18/11", sug: "Compras", cat: null },
+  { d: "Escola Aprender - mensalidade", who: "Escola Aprender", v: -1890, dt: "10/11", sug: "Educação", cat: "Educação" },
+];
+let mode = "unc";
+let rules = [
+  { t: "Pix enviado para Escola Aprender", c: "Educação", n: 6, on: true },
+  { t: "Descrição contém “NETFLIX”", c: "Assinaturas", n: 12, on: true },
+];
+function catSelect(t, i) {
+  const opts = CATS.map((c) => `<option ${t.cat === c ? "selected" : ""}>${c}</option>`).join("");
+  return `<select class="sel ${t.cat ? "" : "none"}" data-i="${i}" aria-label="Categoria"><option value="">Sem categoria</option>${opts}</select>` +
+    (t.cat ? "" : `<span class="sug">sugestão <button data-acc="${i}">${t.sug}</button></span>`);
+}
+function renderTx() {
+  const rows = TX.map((t, i) => ({ t, i })).filter(({ t }) => mode === "all" || !t.cat);
+  $("#txBody").innerHTML = rows.length ? rows.map(({ t, i }) => `<tr data-row="${i}"><td><b>${t.d}</b></td><td>${catSelect(t, i)}</td><td class="muted">${t.dt}</td><td class="amt num ${t.v < 0 ? "neg" : "pos"} money" data-v="${t.v}"></td></tr>`).join("")
+    : `<tr><td colspan="4" style="text-align:center;padding:28px"><b>Tudo categorizado.</b> <span class="muted">O Fluxo de Caixa agora mostra para onde o dinheiro foi.</span></td></tr>`;
+  const unc = TX.filter((t) => !t.cat);
+  $("#uncN").textContent = $("#uncBig").textContent = unc.length;
+  $("#uncSum").dataset.v = unc.filter((t) => t.v < 0).reduce((s, t) => s + Math.abs(t.v), 0);
+  const p = Math.round(((TX.length - unc.length) / TX.length) * 100);
+  $("#pctTxt").textContent = p + "% categorizado"; $("#pctBar").style.width = p + "%";
+  $("#rulesN").textContent = rules.length;
+  $("#rulesUl").innerHTML = rules.map((r) => `<li><span><b>${r.t}</b> → ${r.c}<br><span class="muted" style="font-size:12px">aplicada em ${r.n} transações</span></span><span class="pill">${r.on ? "ativa" : "pausada"}</span><button class="btn btn-ghost" style="padding:4px 10px">Editar</button></li>`).join("");
+  paint();
+}
+function assign(i, cat) {
+  const tr = document.querySelector(`tr[data-row="${i}"]`);
+  const t = TX[i]; t.cat = cat || null;
+  if (cat && mode === "unc" && tr) { tr.classList.add("leaving"); setTimeout(renderTx, 430); } else renderTx();
+  if (cat) openRule(t, cat);
+}
+let pending = null;
+function openRule(t, cat) {
+  pending = { t, cat };
+  $("#rWho").textContent = t.who;
+  $("#rType").selectedIndex = /pix/i.test(t.d) ? 0 : /compra/i.test(t.d) ? 2 : 1;
+  $("#rCat").innerHTML = CATS.map((c) => `<option ${c === cat ? "selected" : ""}>${c}</option>`).join("");
+  const n = 3 + (t.who.length % 9);
+  $("#rCount").textContent = `${n} transações passadas`;
+  $("#rSum").dataset.v = t.v * n; paint();
+  $("#rule").classList.add("open");
+}
+const closeRule = () => $("#rule").classList.remove("open");
+function toast(m) { const el = $("#toast"); el.textContent = m; el.classList.add("on"); setTimeout(() => el.classList.remove("on"), 2400); }
+$("#txBody").addEventListener("change", (e) => e.target.dataset.i && assign(+e.target.dataset.i, e.target.value));
+$("#txBody").addEventListener("click", (e) => e.target.dataset.acc && assign(+e.target.dataset.acc, TX[+e.target.dataset.acc].sug));
+$("#ruleX").onclick = $("#ruleOnce").onclick = closeRule;
+$("#ruleSave").onclick = () => {
+  const typ = $("#rType").value.replace(/^um |^uma /, "");
+  rules.unshift({ t: `${typ[0].toUpperCase() + typ.slice(1)} para ${pending.t.who}`, c: $("#rCat").value, n: parseInt($("#rCount").textContent), on: true });
+  closeRule(); renderTx(); toast(`Regra criada · ${$("#rCount").textContent} recategorizadas`);
+};
+$("#acceptAll").onclick = () => { TX.forEach((t) => t.cat ??= CATS.includes(t.sug) ? t.sug : null); renderTx(); toast("Sugestões aceitas onde havia categoria equivalente"); };
+function setMode(m) {
+  mode = m === "rules" ? mode : m;
+  $("#chipAll").setAttribute("aria-pressed", m === "all"); $("#chipUnc").setAttribute("aria-pressed", m === "unc"); $("#chipRules").setAttribute("aria-pressed", m === "rules");
+  $("#txCard").hidden = m === "rules"; $("#rulesCard").hidden = m !== "rules"; $("#triage").hidden = m === "rules";
+  renderTx();
+}
+$("#chipAll").onclick = () => setMode("all"); $("#chipUnc").onclick = () => setMode("unc"); $("#chipRules").onclick = () => setMode("rules");
+
+/* ── Fluxo de Caixa (fictício) ── */
+function rank(el, items, unc) {
+  const max = Math.abs(items[0][1]), tot = items.reduce((s, x) => s + Math.abs(x[1]), 0);
+  $(el).innerHTML = items.map(([n, v, sub]) => `<li class="${unc && n === unc ? "unc" : ""}"><span><b>${n}</b>${sub ? `<span class="pct">${sub}</span>` : `<span class="pct">${((Math.abs(v) / tot) * 100).toFixed(0)}%</span>`}</span><b class="num money" data-v="${v}"></b><span class="bar"><i style="width:${(Math.abs(v) / max) * 100}%"></i></span></li>`).join("");
+}
+rank("#rkCat", [["Transferências", -41921.97], ["Moradia", -26623.88], ["Mercado", -19696.18], ["Empréstimos", -13626.4], ["Serviços", -9956.06], ["Sem categoria", -9874.2], ["Alimentação fora", -7410.5], ["Transporte", -5320], ["Saúde", -2980.4], ["Educação", -2550]], "Sem categoria");
+rank("#rkWho", [["Maria S.", -8400, "Pix · 6×"], ["Mercado Bom Preço", -6120.4, "débito · 23×"], ["Banco Itaú (parcela …374)", -14057.04, "6×"], ["Escola Aprender", -11340, "6×"], ["Posto Avenida", -2640, "12×"], ["iFood", -2210.9, "31×"], ["Ana P.", -1980, "Pix · 11×"], ["Farmácia Vida", -1103.2, "9×"], ["Pet Feliz", -1276.5, "6×"], ["Uber", -980.4, "27×"]].sort((a, b) => a[1] - b[1]));
+rank("#rkTx", [["Parcela consignado …374", -2342.84, "05/11"], ["Escola Aprender", -1890, "10/11"], ["Parcela consignado …302", -1542.61, "05/11"], ["Pix · Maria S.", -1400, "27/11"], ["Fatura Nubank", -1288.37, "12/11"], ["Mercado Bom Preço", -486.32, "26/11"], ["Posto Avenida", -220, "24/11"], ["Pet Feliz", -212.75, "18/11"], ["Farmácia Vida", -96.4, "21/11"], ["Netflix", -55.9, "20/11"]]);
+function heat() {
+  const days = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"], rgb = getComputedStyle(document.documentElement).getPropertyValue("--heat");
+  const val = (w, d) => [0.9, 0.3, 0.25, 0.35, 0.5, 0.85, 0.6][d] * [1, 0.55, 0.7, 0.45, 0.4][w] + (w === 0 && d < 2 ? 0.1 : 0);
+  let h = "<em></em>" + days.map((d) => `<em style="text-align:center">${d}</em>`).join("");
+  for (let w = 0; w < 5; w++) { h += `<em>S${w + 1}</em>`; for (let d = 0; d < 7; d++) { const v = Math.min(1, val(w, d)); h += `<span title="${days[d]}, semana ${w + 1}" style="background:rgba(${rgb},${0.1 + v * 0.85})"></span>`; } }
+  $("#heat").innerHTML = h;
+}
+heat();
+const TILES = [["Transferências", 41921.97, 1], ["Moradia", 26623.88, 2], ["Compras", 19696.18, 3], ["Loans and financing", 13626.4, 4], ["Serviços", 9956.06, 5], ["Transferências entre contas", 5853.1, 6], ["Serviços digitais", 4735.2, 7], ["Alimentação", 4599.6, 8], ["Outros", 37530.75, 0]];
+function mosaic(el, before) {
+  $(el).innerHTML = TILES.map(([n, v, c]) => { const w = before ? Math.max(60, (v / 41921.97) * 170) : Math.max(132, (v / 41921.97) * 260);
+    return `<div class="tile" style="background:var(--t${c});color:var(--o${c});width:${w}px"><span>${n}</span><b class="${before ? "" : "money"}" data-v="${v}">${before ? "R$ " + v.toLocaleString("pt-BR", { minimumFractionDigits: 2 }) : ""}</b></div>`; }).join("");
+}
+mosaic("#mosBefore", true); mosaic("#mosAfter", false);
+renderTx();
+</script>
+</body>
+</html>

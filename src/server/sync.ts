@@ -1,7 +1,7 @@
 import {
   getApiKey, getItem, getAccounts, getTransactions, getInvestments, getLoans, getBills, mapStatus, signedAmount,
 } from "./pluggy";
-import { txExtras } from "./mappers";
+import { counterparty, txExtras } from "./mappers";
 import { saveExtras } from "./sync-extras";
 import { upsertTransactions } from "./tx-upsert";
 
@@ -72,6 +72,7 @@ export async function syncItem(supabase: DB, userId: string, itemId: string, api
           category: t.category ?? null,
           currency: t.currencyCode ?? "BRL",
           ...txExtras(t),
+          ...counterparty(t),
         }));
         await upsertTransactions(supabase, rows);
         txCount += rows.length;
