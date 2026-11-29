@@ -6,7 +6,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Card } from "@/components/ui/card";
 import { Money } from "@/components/ui/money";
 import { shortDate } from "@/lib/format";
-import type { DbTransaction, UserCategory } from "@/lib/data";
+import type { DbAccount, DbTransaction, UserCategory } from "@/lib/data";
+import { financialTransactions, transactionTotals } from "@/lib/month-summary";
 import { makeResolver } from "@/lib/cat-resolve";
 import { setTransactionCategory, createCategoryFor } from "./actions";
 import { Search } from "lucide-react";
@@ -14,7 +15,7 @@ import { Search } from "lucide-react";
 const MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 const selectCls = "h-9 px-3 rounded-xl border border-[var(--border)] bg-[var(--card-2)] text-sm text-[var(--text)] outline-none focus:border-[var(--accent)]";
 
-export function TransactionsReal({ transactions, categories }: { transactions: DbTransaction[]; categories: UserCategory[] }) {
+export function TransactionsReal({ today, accounts, transactions, categories }: { today: string; accounts: Pick<DbAccount, "id" | "type">[]; transactions: DbTransaction[]; categories: UserCategory[] }) {
   const router = useRouter();
   const resolver = useMemo(() => makeResolver(categories), [categories]);
   const parents = useMemo(() => categories.filter((c) => !c.parent_id), [categories]);
@@ -23,10 +24,9 @@ export function TransactionsReal({ transactions, categories }: { transactions: D
   const years = useMemo(() => Array.from(new Set(transactions.map((t) => t.date.slice(0, 4)))).sort((a, b) => b.localeCompare(a)), [transactions]);
   const catOptions = useMemo(() => Array.from(new Set(transactions.map((t) => resolver.label(t)))).sort((a, b) => a.localeCompare(b)), [transactions, resolver]);
 
-  // Abre no mês atual (o histórico vai de mar/2025 até hoje; listar tudo de uma vez pesa a tela).
-  const nowIso = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
-  const [year, setYear] = useState(nowIso.slice(0, 4));
-  const [month, setMonth] = useState(nowIso.slice(5, 7));
+  const currentYear = today.slice(0, 4);
+  const [year, setYear] = useState(currentYear);
+  const [month, setMonth] = useState(today.slice(5, 7));
   const [cat, setCat] = useState("all");
   const [q, setQ] = useState("");
   const [savingId, setSavingId] = useState<string | null>(null);
@@ -41,8 +41,8 @@ export function TransactionsReal({ transactions, categories }: { transactions: D
     [transactions, year, month, cat, q, resolver]
   );
 
-  const income = rows.filter((t) => t.amount > 0).reduce((s, t) => s + t.amount, 0);
-  const expense = rows.filter((t) => t.amount < 0).reduce((s, t) => s + Math.abs(t.amount), 0);
+  const types = new Map(accounts.map((account) => [account.id, account.type]));
+  const { income, expense, net } = transactionTotals(financialTransactions(rows, types, today));
 
   async function changeCat(t: DbTransaction, value: string) {
     setSavingId(t.id);
@@ -66,7 +66,7 @@ export function TransactionsReal({ transactions, categories }: { transactions: D
 
       <div className="flex flex-wrap items-center gap-2 mb-3">
         <select value={year} onChange={(e) => setYear(e.target.value)} className={selectCls} aria-label="Ano">
-          {years.length === 0 && <option value={year}>{year}</option>}
+          {!years.includes(currentYear) && <option value={currentYear}>{currentYear}</option>}
           {years.map((y) => <option key={y} value={y}>{y}</option>)}
         </select>
         <select value={month} onChange={(e) => setMonth(e.target.value)} className={selectCls} aria-label="Mês">
@@ -127,11 +127,11 @@ export function TransactionsReal({ transactions, categories }: { transactions: D
           </table>
         </div>
         <div className="flex flex-wrap gap-4 justify-between items-center p-3 border-t border-[var(--border)] text-sm">
-          <span className="text-muted">{rows.length} transações</span>
+          <div className="text-muted"><div>{rows.length} transações</div><div className="text-xs">Totais até hoje, sem pagamentos de fatura ou contas desconectadas.</div></div>
           <div className="flex gap-4">
             <span>Entradas <Money value={income} className="text-positive font-semibold" /></span>
             <span>Saídas <Money value={-expense} className="text-danger font-semibold" /></span>
-            <span>Saldo <Money value={income - expense} colorize className="font-semibold" /></span>
+            <span>Saldo <Money value={net} colorize className="font-semibold" /></span>
           </div>
         </div>
       </Card>

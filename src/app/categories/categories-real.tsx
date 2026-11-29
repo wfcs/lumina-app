@@ -5,6 +5,7 @@ import { Money } from "@/components/ui/money";
 import type { DbTransaction, UserCategory } from "@/lib/data";
 import { makeResolver } from "@/lib/cat-resolve";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
+import { transactionTotals } from "@/lib/month-summary";
 import { brl } from "@/lib/format";
 
 const tt = { background: "var(--card)", border: "1px solid var(--border)", borderRadius: 12, color: "var(--text)", fontSize: 12 };
@@ -21,13 +22,12 @@ function group(items: { key: string; value: number }[]) {
     .sort((a, b) => b.value - a.value);
 }
 
-export function CategoriesReal({ transactions, categories }: { transactions: DbTransaction[]; categories: UserCategory[] }) {
-  const now = new Date();
+export function CategoriesReal({ today, transactions, categories }: { today: string; transactions: DbTransaction[]; categories: UserCategory[] }) {
   const resolver = useMemo(() => makeResolver(categories), [categories]);
   const years = useMemo(() => Array.from(new Set(transactions.map((t) => t.date.slice(0, 4)))).sort((a, b) => b.localeCompare(a)), [transactions]);
-  const curYear = String(now.getFullYear());
-  const [year, setYear] = useState(years.includes(curYear) ? curYear : (years[0] ?? curYear));
-  const [month, setMonth] = useState(pad(now.getMonth() + 1));
+  const curYear = today.slice(0, 4);
+  const [year, setYear] = useState(curYear);
+  const [month, setMonth] = useState(today.slice(5, 7));
 
   const selected = `${year}-${month}`;
   const monthLabel = `${MESES[Number(month) - 1]} de ${year}`;
@@ -38,14 +38,14 @@ export function CategoriesReal({ transactions, categories }: { transactions: DbT
   // Subcategorias (atribuídas) — exclui não classificadas
   const subs = useMemo(() => group(monthExp.filter((t) => resolver.subLabel(t)).map((t) => ({ key: resolver.subLabel(t)!, value: Math.abs(t.amount) }))), [monthExp, resolver]);
 
-  const total = dist.reduce((s, c) => s + c.value, 0);
+  const total = transactionTotals(monthExp).expense;
   const max = dist[0]?.value ?? 1;
 
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2 mb-4">
         <select value={year} onChange={(e) => setYear(e.target.value)} className={selectCls} aria-label="Ano">
-          {years.length === 0 && <option value={year}>{year}</option>}
+          {!years.includes(curYear) && <option value={curYear}>{curYear}</option>}
           {years.map((y) => <option key={y} value={y}>{y}</option>)}
         </select>
         <select value={month} onChange={(e) => setMonth(e.target.value)} className={selectCls} aria-label="Mês">

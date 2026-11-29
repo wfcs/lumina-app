@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { autocategorize } from "@/server/autocategorize";
-import { getTransactions, getUserCategories, hasConnection } from "@/lib/data";
+import { getAccounts, getTransactionHistory, getUserCategories, hasConnection } from "@/lib/data";
+import { financialDate } from "@/lib/month-summary";
 import { TransactionsReal } from "./transactions-real";
 import { TransactionsMock } from "./transactions-mock";
 import { Card } from "@/components/ui/card";
@@ -12,7 +13,8 @@ export default async function TransactionsPage() {
   const supabase = createClient();
   await supabase.rpc("ensure_default_categories");
   await autocategorize();
-  const [transactions, categories] = await Promise.all([getTransactions(8000), getUserCategories()]);
+  const today = financialDate();
+  const [accounts, transactions, categories] = await Promise.all([getAccounts(), getTransactionHistory(), getUserCategories()]);
   if (transactions.length === 0) {
     return (
       <div>
@@ -25,5 +27,5 @@ export default async function TransactionsPage() {
       </div>
     );
   }
-  return <TransactionsReal transactions={transactions} categories={categories} />;
+  return <TransactionsReal today={today} accounts={accounts.map(({ id, type }) => ({ id, type }))} transactions={transactions} categories={categories} />;
 }

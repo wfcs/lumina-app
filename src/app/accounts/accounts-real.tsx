@@ -67,7 +67,7 @@ export function AccountsReal({ accounts, connections }: { accounts: DbAccount[];
               return (
                 <div key={c.id} className="rounded-xl border border-[var(--border)] bg-[var(--card-2)] p-4">
                   <div className="flex items-center gap-2 mb-2"><Logo url={connById.get(c.connection_id)?.institution_image ?? null} /><span className="text-sm font-semibold truncate">{c.name ?? "Cartão"}</span></div>
-                  <Money value={used} className="text-lg font-bold" />
+                  {c.statement_balance_known === false ? <span className="text-sm text-muted">Saldo não informado</span> : <Money value={used} className="text-lg font-bold" />}
                   {limit > 0 && <><Progress value={used} max={limit} className="mt-2" /><div className="flex justify-between text-xs text-muted mt-1 num"><span>{Math.round((used / limit) * 100)}% usado</span><span>Limite {brl(limit)}</span></div></>}
                 </div>
               );
@@ -85,7 +85,7 @@ export function AccountsReal({ accounts, connections }: { accounts: DbAccount[];
             {banks.map((b) => (
               <div key={b.id} className="rounded-xl border border-[var(--border)] bg-[var(--card-2)] p-4">
                 <div className="flex items-center gap-2 mb-2"><Logo url={connById.get(b.connection_id)?.institution_image ?? null} /><span className="text-sm font-semibold truncate">{b.name ?? "Conta"}</span></div>
-                <Money value={b.balance} className="text-lg font-bold" />
+                {b.statement_balance_known === false ? <span className="text-sm text-muted">Saldo não informado</span> : <Money value={b.balance} className="text-lg font-bold" />}
                 <p className="text-xs text-muted mt-1">{accountTypeLabel(b.subtype, b.type)}</p>
               </div>
             ))}

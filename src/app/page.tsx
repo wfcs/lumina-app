@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { autocategorize } from "@/server/autocategorize";
-import { getAccounts, getTransactions, getConnections, getUserCategories, getInvestments, getDebts } from "@/lib/data";
+import { getAccounts, getTransactionHistory, getConnections, getUserCategories, getInvestments, getDebts } from "@/lib/data";
+import { financialDate } from "@/lib/month-summary";
 import { DashboardReal } from "./dashboard-real";
 import { DashboardMock } from "./dashboard-mock";
 
@@ -10,8 +11,9 @@ export default async function DashboardPage() {
   const supabase = createClient();
   await supabase.rpc("ensure_default_categories");
   await autocategorize();
+  const today = financialDate();
   const [transactions, connections, categories, investments, loans] = await Promise.all([
-    getTransactions(8000), getConnections(), getUserCategories(), getInvestments(), getDebts(),
+    getTransactionHistory({ through: today }), getConnections(), getUserCategories(), getInvestments(), getDebts(),
   ]);
-  return <DashboardReal accounts={accounts} transactions={transactions} connections={connections} categories={categories} investments={investments} loans={loans} />;
+  return <DashboardReal today={today} accounts={accounts} transactions={transactions} connections={connections} categories={categories} investments={investments} loans={loans} />;
 }

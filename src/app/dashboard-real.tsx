@@ -13,12 +13,11 @@ import { brl } from "@/lib/format";
 import { makeResolver } from "@/lib/cat-resolve";
 import { ArrowRight, ArrowUpRight, Sparkles, Wallet, ChevronLeft, ChevronRight } from "lucide-react";
 import { useState } from "react";
-import { monthSummary, monthsAvailable, isCardPayment } from "@/lib/month-summary";
+import { monthSummary, monthsAvailable, isCardPayment, postedTransactions, recentMonths } from "@/lib/month-summary";
 
 const PALETTE = ["#3E7B4F", "#F29A38", "#7FB48B", "#C98A4B", "#2F5D3A", "#F6C08A", "#B5385A", "#8A9A8E", "#5E8C6A", "#D9C7A8"];
-const pad = (n: number) => String(n).padStart(2, "0");
 
-export function DashboardReal({ accounts, transactions, connections, categories, investments, loans }: { accounts: DbAccount[]; transactions: DbTransaction[]; connections: DbConnection[]; categories: UserCategory[]; investments: DbInvestment[]; loans: DbDebt[] }) {
+export function DashboardReal({ today, accounts, transactions, connections, categories, investments, loans }: { today: string; accounts: DbAccount[]; transactions: DbTransaction[]; connections: DbConnection[]; categories: UserCategory[]; investments: DbInvestment[]; loans: DbDebt[] }) {
   const resolver = makeResolver(categories);
   const emojiById = new Map(categories.map((c) => [c.id, c.emoji]));
   const connById = new Map(connections.map((c) => [c.id, c]));
@@ -29,15 +28,15 @@ export function DashboardReal({ accounts, transactions, connections, categories,
   const ativos = nw.cash; // reserva líquida (só contas)
   const patrimonio = nw.net;
 
-  const now = new Date();
-  const todayStr = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(now);
   const activeConns = connections.filter((c) => c.status !== "disconnected").length;
 
   // Só transações de contas ativas; mês escolhido no seletor (padrão: mês atual).
   const typeByAccount = new Map(accounts.map((a) => [a.id, a.type]));
-  const activeTx = transactions.filter((t) => typeByAccount.has(t.account_id) && t.date <= todayStr);
-  const months = monthsAvailable(activeTx, todayStr.slice(0, 7));
-  const [month, setMonth] = useState(months[0] ?? todayStr.slice(0, 7));
+  const activeTx = postedTransactions(transactions, typeByAccount, today);
+  const currentMonth = today.slice(0, 7);
+  const months = monthsAvailable(activeTx, currentMonth);
+  if (months[0] !== currentMonth) months.unshift(currentMonth);
+  const [month, setMonth] = useState(currentMonth);
   const idx = months.indexOf(month);
   const monthLabel = new Date(`${month}-15T12:00:00`).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
   const sum = monthSummary(activeTx, typeByAccount, month);
@@ -57,7 +56,7 @@ export function DashboardReal({ accounts, transactions, connections, categories,
   const catMax = Math.max(...topCats.map((c) => c.value), 1);
 
   // Fatura de cartão — maior utilização
-  const creditAccts = accounts.filter(isCredit);
+  const creditAccts = accounts.filter((a) => isCredit(a) && a.statement_balance_known !== false);
   const bill = creditAccts
     .map((a) => ({ a, used: Math.abs(a.balance), limit: a.credit_limit ?? 0 }))
     .sort((x, y) => y.used - x.used)[0];
@@ -65,30 +64,26 @@ export function DashboardReal({ accounts, transactions, connections, categories,
   const billUse = bill && bill.limit > 0 ? bill.used / bill.limit : null;
 
   // Contas líquidas — top 3
-  const contas = accounts.filter((a) => !isCredit(a)).sort((a, b) => b.balance - a.balance).slice(0, 3);
+  const contas = accounts.filter((a) => !isCredit(a) && a.statement_balance_known !== false).sort((a, b) => b.balance - a.balance).slice(0, 3);
 
   // Recentes — 4 últimas do mês
   const recent = [...monthTx].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 4);
 
   // Fluxo de caixa — últimos 6 meses
-  const flow = Array.from({ length: 6 }, (_, i) => {
-    const d = new Date(now.getFullYear(), now.getMonth() - (5 - i), 1);
-    const key = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
-    const label = d.toLocaleDateString("pt-BR", { month: "short" }).replace(".", "");
-    const mtx = activeTx.filter((t) => t.date.startsWith(key) && !isCardPayment(t, typeByAccount.get(t.account_id)));
-    return {
-      label,
-      in: mtx.filter((t) => t.amount > 0).reduce((s, t) => s + t.amount, 0),
-      out: mtx.filter((t) => t.amount < 0).reduce((s, t) => s + Math.abs(t.amount), 0),
-    };
+  const flow = recentMonths(today, 6).map((key) => {
+    const label = new Date(key + "-15T12:00:00Z").toLocaleDateString("pt-BR", { month: "short", timeZone: "UTC" }).replace(".", "");
+    const { income, expense } = monthSummary(activeTx, typeByAccount, key);
+    return { label, in: income, out: expense };
   });
   const flowMax = Math.max(...flow.flatMap((f) => [f.in, f.out]), 1);
 
   // Sparkline de patrimônio — saldo acumulado das transações dos últimos ~45 dias,
   // ancorado para terminar no patrimônio atual
-  const from = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 45);
-  const fromStr = `${from.getFullYear()}-${pad(from.getMonth() + 1)}-${pad(from.getDate())}`;
-  const periodTx = transactions.filter((t) => t.date >= fromStr).sort((a, b) => a.date.localeCompare(b.date));
+  const from = new Date(today + "T00:00:00Z");
+  from.setUTCDate(from.getUTCDate() - 45);
+  const fromStr = from.toISOString().slice(0, 10);
+  const periodTx = activeTx.filter((t) => t.date >= fromStr && !isCardPayment(t, typeByAccount.get(t.account_id)))
+    .sort((a, b) => a.date.localeCompare(b.date));
   const periodNet = periodTx.reduce((s, t) => s + t.amount, 0);
   let running = patrimonio - periodNet;
   const nwSeries = [{ i: 0, value: Math.round(running) }, ...periodTx.map((t, idx) => {

@@ -1,120 +1,192 @@
-// Parser de extratos OFX e CSV → modelo comum de transações.
+// Extratos OFX e CSV no formato comum usado pela importação.
 export interface ParsedTx {
-  fitid: string;       // id estável da transação no arquivo
-  date: string;        // YYYY-MM-DD
-  amount: number;      // sinal: negativo = saída
+  fitid: string | null;
+  date: string;
+  amount: number;
   description: string;
-  type: "DEBIT" | "CREDIT";
 }
+
 export interface ParsedStatement {
-  accountKey: string;      // identificador da conta no arquivo
-  accountName: string;
+  accountKey: string | null;
+  accountName: string | null;
+  accountType: "BANK" | "CREDIT";
   balance: number | null;
+  balanceDate: string | null;
   currency: string;
   transactions: ParsedTx[];
+  rejected: number;
+}
+
+export class StatementFormatError extends Error {}
+
+export function decodeStatement(bytes: ArrayBuffer): string {
+  const head = new Uint8Array(bytes, 0, Math.min(2, bytes.byteLength));
+  if (head[0] === 0xff && head[1] === 0xfe) return new TextDecoder("utf-16le").decode(bytes);
+  if (head[0] === 0xfe && head[1] === 0xff) return new TextDecoder("utf-16be").decode(bytes);
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return new TextDecoder("windows-1252").decode(bytes);
+  }
 }
 
 function tag(block: string, name: string): string | null {
-  const m = block.match(new RegExp(`<${name}>([^<\\r\\n]*)`, "i"));
-  return m ? m[1].trim() : null;
+  return block.match(new RegExp("<" + name + ">([^<\\r\\n]*)", "i"))?.[1].trim() || null;
 }
 
-function ofxDate(v: string | null): string {
-  if (!v) return "";
-  const d = v.replace(/[^0-9]/g, "").slice(0, 8); // YYYYMMDD
-  if (d.length < 8) return "";
-  return `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}`;
+function dateOnly(year: string, month: string, day: string): string | null {
+  if (year === "0000") return null;
+  const iso = [year, month, day].join("-");
+  const date = new Date(iso + "T00:00:00Z");
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === iso ? iso : null;
+}
+
+function ofxDate(value: string | null): string | null {
+  const parts = value?.match(/^(\d{4})(\d{2})(\d{2})/);
+  return parts ? dateOnly(parts[1], parts[2], parts[3]) : null;
+}
+
+function csvDate(value: string): string | null {
+  const clean = value.trim();
+  const iso = clean.match(/^(\d{4})-(\d{2})-(\d{2})(?:$|[ T]\d{2}:\d{2})/);
+  if (iso) return dateOnly(iso[1], iso[2], iso[3]);
+  const br = clean.match(/^(\d{2})\/(\d{2})\/(\d{4}|\d{2})$/);
+  return br ? dateOnly(br[3].length === 2 ? "20" + br[3] : br[3], br[2], br[1]) : null;
+}
+
+function money(value: string): number | null {
+  let clean = value.trim();
+  if (/^\(.+\)$/.test(clean)) clean = "-" + clean.slice(1, -1);
+  clean = clean.replace(/^([+-]?)(?:R\$|BRL)\s*/i, "$1").replace(/\s/g, "");
+  if (/^[+-]?\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?$/.test(clean)) {
+    clean = clean.replace(/\./g, "").replace(",", ".");
+  } else if (/^[+-]?\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?$/.test(clean)) {
+    clean = clean.replace(/,/g, "");
+  } else {
+    clean = clean.replace(",", ".");
+  }
+  if (!/^[+-]?\d+(?:\.\d{1,2})?$/.test(clean)) return null;
+  const amount = Number(clean);
+  return Number.isSafeInteger(Math.round(amount * 100)) ? amount : null;
 }
 
 export function parseOFX(text: string): ParsedStatement {
-  const acctId = tag(text, "ACCTID") ?? "conta";
-  const bankId = tag(text, "BANKID") ?? "";
-  const balRaw = tag(text, "BALAMT");
-  const curr = tag(text, "CURDEF") ?? "BRL";
-
-  const blocks = text.split(/<STMTTRN>/i).slice(1);
-  const transactions: ParsedTx[] = [];
-  for (const b of blocks) {
-    const amtRaw = tag(b, "TRNAMT");
-    if (amtRaw == null) continue;
-    const amount = parseFloat(amtRaw.replace(",", "."));
-    if (Number.isNaN(amount)) continue;
-    const date = ofxDate(tag(b, "DTPOSTED"));
-    if (!date) continue;
-    const memo = tag(b, "MEMO") ?? tag(b, "NAME") ?? "Transação";
-    const fitid = tag(b, "FITID") ?? `${date}-${amtRaw}-${memo}`.slice(0, 80);
-    transactions.push({
-      fitid,
-      date,
-      amount,
-      description: memo,
-      type: amount < 0 ? "DEBIT" : "CREDIT",
-    });
+  if ((text.match(/<(?:STMTRS|CCSTMTRS|INVSTMTRS)>/gi) ?? []).length > 1) {
+    throw new StatementFormatError("Envie um extrato OFX com apenas uma conta por arquivo.");
   }
-
+  const accountId = tag(text, "ACCTID");
+  const bankId = tag(text, "BANKID") ?? "";
+  const ledger = text.match(/<LEDGERBAL>([\s\S]*?)(?:<\/LEDGERBAL>|$)/i)?.[1];
+  const rawBalance = ledger ? tag(ledger, "BALAMT") : null;
+  const transactions: ParsedTx[] = [];
+  let rejected = 0;
+  for (const block of text.split(/<STMTTRN>/i).slice(1)) {
+    const entry = block.split(/<\/STMTTRN>|<\/BANKTRANLIST>/i, 1)[0];
+    const raw = tag(entry, "TRNAMT");
+    const amount = raw === null ? null : money(raw);
+    const date = ofxDate(tag(entry, "DTPOSTED"));
+    if (!date || amount === null) {
+      rejected++;
+      continue;
+    }
+    transactions.push({ fitid: tag(entry, "FITID"), date, amount, description: tag(entry, "MEMO") ?? tag(entry, "NAME") ?? "Transação" });
+  }
   return {
-    accountKey: `${bankId}-${acctId}`,
-    accountName: bankId ? `Conta ${bankId}` : `Conta ${acctId}`,
-    balance: balRaw != null ? parseFloat(balRaw.replace(",", ".")) : null,
-    currency: curr,
+    accountKey: accountId ? bankId + "-" + accountId : null,
+    accountName: bankId ? "Conta " + bankId : accountId ? "Conta " + accountId : null,
+    accountType: /<CCSTMTRS>/i.test(text) ? "CREDIT" : "BANK",
+    balance: rawBalance === null ? null : money(rawBalance),
+    balanceDate: ledger ? ofxDate(tag(ledger, "DTASOF")) : null,
+    currency: (tag(text, "CURDEF") ?? "BRL").toUpperCase(),
     transactions,
+    rejected,
   };
 }
 
-function parseAmountBR(raw: string): number {
-  let s = raw.trim().replace(/[R$\s]/g, "");
-  if (s.includes(",") && s.includes(".")) s = s.replace(/\./g, "").replace(",", ".");
-  else if (s.includes(",")) s = s.replace(",", ".");
-  return parseFloat(s);
+function csvRows(text: string, delimiter: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let field = "";
+  let quoted = false;
+  function finishRow() {
+    row.push(field);
+    if (row.some((value) => value.trim())) rows.push(row);
+    row = [];
+    field = "";
+  }
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quoted) {
+      if (ch === '"' && text[i + 1] === '"') {
+        field += '"';
+        i++;
+      } else if (ch === '"') quoted = false;
+      else field += ch;
+    } else if (ch === '"' && field.trim() === "") {
+      quoted = true;
+      field = "";
+    } else if (ch === delimiter) {
+      row.push(field);
+      field = "";
+    } else if (ch === "\r" || ch === "\n") {
+      if (ch === "\r" && text[i + 1] === "\n") i++;
+      finishRow();
+    } else {
+      field += ch;
+    }
+  }
+  if (quoted) throw new StatementFormatError("O CSV contém um campo entre aspas sem fechamento.");
+  finishRow();
+  return rows;
 }
-function parseDateAny(raw: string): string {
-  const s = raw.trim();
-  let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (m) return `${m[1]}-${m[2]}-${m[3]}`;
-  m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
-  if (m) return `${m[3]}-${m[2]}-${m[1]}`;
-  m = s.match(/^(\d{2})\/(\d{2})\/(\d{2})$/);
-  if (m) return `20${m[3]}-${m[2]}-${m[1]}`;
-  return "";
+
+function columns(header: string[]) {
+  const names = header.map((v) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[_-]/g, " ").trim().toLowerCase());
+  const find = (pattern: RegExp) => names.findIndex((v) => pattern.test(v));
+  return [find(/\b(data|date)\b/), find(/descri|histor|memo|lancamento|title/), find(/\b(valor|amount|montante|value)\b/)];
 }
 
 export function parseCSV(text: string): ParsedStatement {
-  const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0);
-  if (lines.length === 0) return { accountKey: "csv", accountName: "Importação CSV", balance: null, currency: "BRL", transactions: [] };
+  const clean = text.replace(/^\uFEFF/, "");
+  const candidates = [";", ",", "\t"].map((delimiter) => {
+    try {
+      const rows = csvRows(clean, delimiter);
+      const indices = columns(rows[0] ?? []);
+      const width = rows[0]?.length ?? 0;
+      const score = indices[0] >= 0 && indices[2] >= 0 && indices[0] !== indices[2]
+        ? new Set(indices.filter((index) => index >= 0)).size : 0;
+      const headerless = Boolean(csvDate(rows[0]?.[0] ?? "") && money(rows[0]?.[2] ?? "") !== null);
+      return { rows, indices, score, width, headerless };
+    } catch (error) {
+      if (!(error instanceof StatementFormatError)) throw error;
+      return null;
+    }
+  }).filter((candidate) => candidate !== null);
+  const selected = candidates.sort((a, b) => b.score - a.score || Number(b.headerless) - Number(a.headerless) || Number(b.width === 3) - Number(a.width === 3) || b.width - a.width)[0];
+  if (!selected || (selected.rows.length && selected.width < 3)) {
+    throw new StatementFormatError("O CSV precisa de colunas de data, descrição e valor, com aspas válidas.");
+  }
 
-  const delim = (lines[0].match(/;/g)?.length ?? 0) > (lines[0].match(/,/g)?.length ?? 0) ? ";" : ",";
-  const header = lines[0].toLowerCase().split(delim).map((h) => h.trim());
-  const findCol = (...keys: string[]) => header.findIndex((h) => keys.some((k) => h.includes(k)));
-  let dateIdx = findCol("data", "date");
-  let descIdx = findCol("descri", "histor", "memo", "lançamento", "lancamento", "title");
-  let amtIdx = findCol("valor", "amount", "montante", "value");
-  const hasHeader = dateIdx !== -1 || amtIdx !== -1;
-  if (!hasHeader) { dateIdx = 0; descIdx = 1; amtIdx = 2; }
-  if (amtIdx === -1) amtIdx = header.length - 1;
-  if (dateIdx === -1) dateIdx = 0;
-  if (descIdx === -1) descIdx = 1;
+  const { rows, indices, score, width } = selected;
+  const [dateIndex, descriptionIndex, amountIndex] = score === 0 ? [0, 1, 2] : indices;
+  if (dateIndex < 0 || descriptionIndex < 0 || amountIndex < 0) {
+    throw new StatementFormatError("O cabeçalho do CSV precisa identificar data, descrição e valor.");
+  }
 
-  const rows = hasHeader ? lines.slice(1) : lines;
   const transactions: ParsedTx[] = [];
-  rows.forEach((line, i) => {
-    const cols = line.split(delim);
-    const date = parseDateAny(cols[dateIdx] ?? "");
-    const amount = parseAmountBR(cols[amtIdx] ?? "");
-    if (!date || Number.isNaN(amount)) return;
-    const description = (cols[descIdx] ?? "Transação").trim().replace(/^"|"$/g, "");
-    transactions.push({
-      fitid: `${date}-${amount}-${i}`,
-      date,
-      amount,
-      description,
-      type: amount < 0 ? "DEBIT" : "CREDIT",
-    });
-  });
-
-  return { accountKey: "csv", accountName: "Importação CSV", balance: null, currency: "BRL", transactions };
+  let rejected = 0;
+  for (const row of score > 0 ? rows.slice(1) : rows) {
+    const date = csvDate(row[dateIndex] ?? "");
+    const amount = money(row[amountIndex] ?? "");
+    if (row.length !== width || !date || amount === null) {
+      rejected++;
+      continue;
+    }
+    transactions.push({ fitid: null, date, amount, description: row[descriptionIndex].trim() || "Transação" });
+  }
+  return { accountKey: null, accountName: null, accountType: "BANK", balance: null, balanceDate: null, currency: "BRL", transactions, rejected };
 }
 
 export function parseStatement(filename: string, text: string): ParsedStatement {
-  const isOFX = /\.ofx$/i.test(filename) || /<OFX>/i.test(text) || /<STMTTRN>/i.test(text);
-  return isOFX ? parseOFX(text) : parseCSV(text);
+  return /\.ofx$/i.test(filename) || /<(?:OFX|STMTTRN)>/i.test(text) ? parseOFX(text) : parseCSV(text);
 }
