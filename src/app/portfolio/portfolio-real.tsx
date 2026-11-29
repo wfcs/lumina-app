@@ -38,12 +38,12 @@ export function PortfolioReal({ accounts, investments, loans }: { accounts: DbAc
   const isCredit = (a: DbAccount) => (a.type ?? "").toUpperCase() === "CREDIT";
   const invTotal = nw.investments;
   const assets: Row[] = [
-    ...accounts.filter((a) => !isCredit(a)).map((a): Row => ({ id: a.id, name: a.name ?? "Conta", sub: accountTypeLabel(a.subtype, a.type), value: a.balance, icon: "bank" })),
+    ...accounts.filter((a) => !isCredit(a) && a.statement_balance_known !== false).map((a): Row => ({ id: a.id, name: a.name ?? "Conta", sub: accountTypeLabel(a.subtype, a.type), value: a.balance, icon: "bank" })),
     ...(investments.some((i) => i.balance > 0) ? [{ id: "inv", name: "Investimentos", sub: `${investments.filter((i) => i.balance > 0).length} aplicações (CDB, Tesouro, fundos)`, value: invTotal, icon: "inv" as const }] : []),
   ].sort((a, b) => b.value - a.value);
   const debts: Row[] = [
     ...loans.filter((l) => l.outstanding_balance > 0).map((l): Row => ({ id: l.id, name: loanLabel(l.name), sub: `Empréstimo · ${l.installments_paid ?? 0} de ${l.installments_total ?? "?"} parcelas pagas`, value: l.outstanding_balance, icon: "loan" })),
-    ...accounts.filter(isCredit).map((a): Row => ({ id: a.id, name: a.name ?? "Cartão", sub: "Cartão de crédito · limite usado", value: Math.abs(a.balance), icon: "card" })),
+    ...accounts.filter((a) => isCredit(a) && a.statement_balance_known !== false).map((a): Row => ({ id: a.id, name: a.name ?? "Cartão", sub: "Cartão de crédito · limite usado", value: Math.abs(a.balance), icon: "card" })),
   ].sort((a, b) => b.value - a.value);
 
   return (
@@ -56,6 +56,7 @@ export function PortfolioReal({ accounts, investments, loans }: { accounts: DbAc
           <span className="text-muted">Ativos <Money value={nw.assets} className="text-[var(--mint)] font-semibold" /></span>
           <span className="text-muted">Dívidas <Money value={-nw.debts} className="text-danger font-semibold" /></span>
         </div>
+        {accounts.some((account) => account.statement_balance_known === false) && <p className="mt-2 text-xs text-muted">Contas sem saldo informado ficam fora do patrimônio.</p>}
       </Card>
 
       <div className="grid lg:grid-cols-2 gap-5">

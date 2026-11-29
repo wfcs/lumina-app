@@ -4,6 +4,7 @@ import { activeAccounts } from "./active-accounts";
 export interface DbAccount {
   id: string; connection_id: string; type: string | null; subtype: string | null;
   name: string | null; number: string | null; balance: number; credit_limit: number | null; currency: string;
+  statement_balance_known?: boolean;
 }
 export interface DbConnection {
   id: string; institution_name: string | null; institution_image: string | null;
@@ -33,28 +34,53 @@ export async function getConnections(): Promise<DbConnection[]> {
 
 export async function getAccounts(): Promise<DbAccount[]> {
   const supabase = createClient();
-  const [{ data }, { data: conns }] = await Promise.all([
-    supabase.from("accounts").select("id, connection_id, type, subtype, name, number, balance, credit_limit, currency"),
+  const columns = "id, connection_id, type, subtype, name, number, balance, credit_limit, currency";
+  const [result, { data: conns }] = await Promise.all([
+    supabase.from("accounts").select(columns + ", statement_balance_known"),
     supabase.from("connections").select("id, status"),
   ]);
-  return activeAccounts(data ?? [], conns ?? []);
+  // Permite ler as contas durante a implantação, antes da nova coluna.
+  const { data } = result.error?.code === "42703"
+    ? await supabase.from("accounts").select(columns)
+    : result;
+  const accounts = (data ?? []) as DbAccount[];
+  return activeAccounts(accounts, conns ?? []).map((account) => ({
+    ...account,
+    balance: account.statement_balance_known === false ? 0 : Number(account.balance ?? 0),
+  }));
 }
 
-export async function getTransactions(limit = 200): Promise<DbTransaction[]> {
-  // O Supabase devolve no máximo 1.000 linhas por consulta: lê em páginas até `limit`.
+const TRANSACTION_COLUMNS = "id, account_id, description, amount, type, date, category, category_id";
+
+type TransactionWindow = { since?: string; through?: string; limit?: number };
+
+async function readTransactions({ since, through, limit = Infinity }: TransactionWindow): Promise<DbTransaction[]> {
   const supabase = createClient();
-  const out: DbTransaction[] = [];
-  for (let from = 0; from < limit; from += 1000) {
-    const to = Math.min(from + 1000, limit) - 1;
-    const { data } = await supabase
-      .from("transactions")
-      .select("id, account_id, description, amount, type, date, category, category_id")
+  const rows: DbTransaction[] = [];
+  let cursor: DbTransaction | undefined;
+  while (rows.length < limit) {
+    let query = supabase.from("transactions").select(TRANSACTION_COLUMNS)
       .order("date", { ascending: false }).order("id")
-      .range(from, to);
-    out.push(...(data ?? []));
-    if (!data || data.length < to - from + 1) break;
+      .limit(Math.min(limit - rows.length, 1000));
+    if (since) query = query.gte("date", since);
+    if (through) query = query.lte("date", through);
+    if (cursor) query = query.or("date.lt." + cursor.date + ",and(date.eq." + cursor.date + ",id.gt." + cursor.id + ")");
+    const { data, error } = await query;
+    if (error) throw new Error("Não foi possível carregar o histórico de transações.", { cause: error });
+    const page = (data ?? []) as DbTransaction[];
+    if (page.length === 0) break;
+    rows.push(...page);
+    cursor = page[page.length - 1];
   }
-  return out;
+  return rows;
+}
+
+export function getTransactions(limit = 200): Promise<DbTransaction[]> {
+  return readTransactions({ limit });
+}
+
+export function getTransactionHistory(window: Omit<TransactionWindow, "limit"> = {}): Promise<DbTransaction[]> {
+  return readTransactions(window);
 }
 
 export interface UserCategory {

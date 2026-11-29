@@ -3,6 +3,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Card, CardTitle } from "@/components/ui/card";
 import { Money } from "@/components/ui/money";
 import type { DbAccount, DbTransaction } from "@/lib/data";
+import { transactionTotals } from "@/lib/month-summary";
 import { brl } from "@/lib/format";
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine } from "recharts";
 import { AlertTriangle, TrendingUp } from "lucide-react";
@@ -10,30 +11,27 @@ import { AlertTriangle, TrendingUp } from "lucide-react";
 const tt = { background: "var(--card)", border: "1px solid var(--border)", borderRadius: 12, color: "var(--text)", fontSize: 12 };
 const MES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 
-export function ProjectionReal({ accounts, transactions }: { accounts: DbAccount[]; transactions: DbTransaction[] }) {
-  const start = accounts.filter((a) => (a.type ?? "").toUpperCase() !== "CREDIT").reduce((s, a) => s + a.balance, 0);
+export function ProjectionReal({ today, accounts, transactions }: { today: string; accounts: DbAccount[]; transactions: DbTransaction[] }) {
+  const cashAccounts = accounts.filter((a) => (a.type ?? "").toUpperCase() !== "CREDIT" && a.statement_balance_known !== false);
+  const start = cashAccounts.reduce((sum, account) => sum + account.balance, 0);
 
-  // Só o que já aconteceu: parcelas lançadas para meses futuros distorciam a média.
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
-  // Base: últimos 12 meses (o histórico importado vai até mar/2025; hábitos antigos pesariam demais).
-  const since = `${Number(today.slice(0, 4)) - 1}${today.slice(4, 7)}-01`;
-  const past = transactions.filter((t) => t.date <= today && t.date >= since);
-  const months = Array.from(new Set(past.map((t) => t.date.slice(0, 7))));
-  const n = Math.max(1, months.length);
-  const totalIncome = past.filter((t) => t.amount > 0).reduce((s, t) => s + t.amount, 0);
-  const totalExpense = past.filter((t) => t.amount < 0).reduce((s, t) => s + Math.abs(t.amount), 0);
-  const avgIncome = totalIncome / n;
-  const avgExpense = totalExpense / n;
-  const monthlyNet = avgIncome - avgExpense;
+  const n = new Set(transactions.map((t) => t.date.slice(0, 7))).size;
+  if (n === 0) {
+    return <><PageHeader title="Projeção" /><Card>Sem movimentações suficientes para estimar o saldo.</Card></>;
+  }
+  if (cashAccounts.length === 0) {
+    return <><PageHeader title="Projeção" /><Card>É preciso ter uma conta com saldo informado para estimar o saldo futuro.</Card></>;
+  }
+  const monthlyNet = transactionTotals(transactions).net / n;
 
-  const now = new Date();
+  const now = new Date(today.slice(0, 7) + "-01T00:00:00Z");
   let bal = start;
   const future = Array.from({ length: 6 }, (_, i) => {
-    const d = new Date(now.getFullYear(), now.getMonth() + i + 1, 1);
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + i + 1, 1));
     bal += monthlyNet;
-    return { label: `${MES[d.getMonth()]}/${String(d.getFullYear()).slice(2)}`, saldo: Math.round(bal) };
+    return { label: `${MES[d.getUTCMonth()]}/${String(d.getUTCFullYear()).slice(2)}`, saldo: bal };
   });
-  const data = [{ label: "hoje", saldo: Math.round(start) }, ...future];
+  const data = [{ label: "hoje", saldo: start }, ...future];
   const negativeMonth = future.find((d) => d.saldo < 0);
 
   return (
@@ -41,7 +39,7 @@ export function ProjectionReal({ accounts, transactions }: { accounts: DbAccount
       <PageHeader title="Projeção" subtitle="Estimativa de saldo dos próximos 6 meses (com base no seu histórico)" />
 
       <div className="grid sm:grid-cols-3 gap-3 mb-5">
-        <Card><CardTitle>Saldo atual</CardTitle><Money value={start} countUp className="text-2xl font-bold" /><p className="text-xs text-muted mt-1">contas (sem cartões)</p></Card>
+        <Card><CardTitle>Saldo atual</CardTitle><Money value={start} countUp className="text-2xl font-bold" /><p className="text-xs text-muted mt-1">contas com saldo informado (sem cartões)</p></Card>
         <Card><CardTitle>Resultado médio/mês</CardTitle><Money value={monthlyNet} colorize countUp className="text-2xl font-bold" /><p className="text-xs text-muted mt-1">média de {n} {n === 1 ? "mês" : "meses"}</p></Card>
         <Card><CardTitle>Saldo em 6 meses</CardTitle><Money value={future[5].saldo} colorize countUp className="text-2xl font-bold" /><p className="text-xs text-muted mt-1">projetado</p></Card>
       </div>

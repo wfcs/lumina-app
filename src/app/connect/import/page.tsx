@@ -9,7 +9,8 @@ export default function ImportPage() {
   const [file, setFile] = useState<File | null>(null);
   const [status, setStatus] = useState<"idle" | "uploading" | "done">("idle");
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<{ account: string; transactions: number } | null>(null);
+  const [accountName, setAccountName] = useState("");
+  const [result, setResult] = useState<{ transactions: number; duplicates: number; rejected: number; balanceReported: boolean } | null>(null);
 
   async function upload() {
     if (!file) return;
@@ -18,12 +19,12 @@ export default function ImportPage() {
     try {
       const fd = new FormData();
       fd.append("file", file);
+      if (/\.csv$/i.test(file.name)) fd.append("accountName", accountName);
       const res = await fetch("/api/import", { method: "POST", body: fd });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Falha ao importar.");
-      setResult({ account: data.account, transactions: data.transactions });
+      setResult(data);
       setStatus("done");
-      setTimeout(() => { router.replace("/"); router.refresh(); }, 1600);
     } catch (e: any) {
       setStatus("idle");
       setError(e.message ?? "Erro ao importar o arquivo.");
@@ -47,8 +48,13 @@ export default function ImportPage() {
           {status === "done" && result ? (
             <div className="py-8 text-center">
               <CheckCircle2 size={36} className="mx-auto text-[var(--mint)] mb-2" />
-              <p className="font-semibold">{result.transactions} transações importadas!</p>
-              <p className="text-sm text-muted">Levando você ao painel…</p>
+              <p className="font-semibold">{result.transactions} transações novas</p>
+              <p className="mt-1 text-sm text-muted">{result.duplicates} já registradas · {result.rejected} linhas inválidas</p>
+              {!result.balanceReported && <p className="mt-1 text-sm text-muted">O arquivo não informou saldo bancário.</p>}
+              <div className="mt-4 flex flex-wrap justify-center gap-3 text-sm">
+                <button onClick={() => { setFile(null); setStatus("idle"); }} className="rounded-lg border border-[var(--border)] px-3 py-2">Importar outro</button>
+                <button onClick={() => { router.replace("/"); router.refresh(); }} className="rounded-lg border border-[var(--border)] px-3 py-2 font-semibold">Ver painel</button>
+              </div>
             </div>
           ) : (
             <>
@@ -68,8 +74,17 @@ export default function ImportPage() {
                 <span className="text-xs text-muted">{file ? "Clique para trocar" : ".ofx ou .csv"}</span>
               </button>
 
+              {file && /\.csv$/i.test(file.name) && (
+                <label className="mt-4 block text-sm">
+                  Conta do CSV (opcional)
+                  <input value={accountName} onChange={(event) => setAccountName(event.target.value)} maxLength={80}
+                    placeholder="Usar Importação CSV" className="mt-1 block w-full rounded-lg border border-[var(--border)] bg-[var(--card-2)] p-2" />
+                  <span className="mt-1 block text-xs text-muted">Use o mesmo nome nos próximos extratos desta conta. Deixe em branco para continuar na conta CSV padrão.</span>
+                </label>
+              )}
+
               {error && (
-                <div className="flex items-start gap-2 text-sm text-danger mt-3 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2">
+                <div role="alert" className="flex items-start gap-2 text-sm text-danger mt-3 rounded-lg border border-danger/30 bg-danger/10 px-3 py-2">
                   <AlertCircle size={15} className="mt-0.5 shrink-0" /> {error}
                 </div>
               )}

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { monthSummary, isCardPayment, monthsAvailable } from "@/lib/month-summary";
+import { monthSummary, isCardPayment, monthsAvailable, financialDate, financialTransactions, postedTransactions, recentMonths, transactionTotals } from "@/lib/month-summary";
 
 const types = new Map([["bank", "BANK"], ["card", "CREDIT"]]);
 const tx = (account_id: string, date: string, amount: number, description: string) => ({ account_id, date, amount, description });
@@ -32,5 +32,29 @@ describe("V-01 resumo do mês sem contar pagamento de fatura", () => {
   });
   it("lista meses do mais recente ao mais antigo, até o mês atual", () => {
     expect(monthsAvailable(list, "2026-11")).toEqual(["2026-11", "2026-10"]);
+  });
+});
+
+describe("recorte financeiro compartilhado", () => {
+  it("concilia o mês por centavos e exclui pagamentos, datas futuras e contas desconectadas", () => {
+    const today = "2026-11-20";
+    const entries = [
+      tx("bank", "2026-11-17", 50.10, "Crédito"),
+      tx("card", "2026-11-18", -35.19, "Mercado"),
+      tx("bank", "2026-11-18", -0.02, "Tarifa"),
+      tx("bank", "2026-11-19", -35.19, "Pagamento de fatura"),
+      tx("card", "2026-11-19", 35.19, "Pagamento recebido"),
+      tx("card", "2026-11-21", -100, "Parcela futura"),
+      tx("old", "2026-11-18", 100, "Conta desconectada"),
+    ];
+    const eligible = financialTransactions(entries, types, today);
+    const overview = monthSummary(postedTransactions(entries, types, today), types, "2026-11");
+    expect(transactionTotals(eligible)).toEqual({ income: 50.10, expense: 35.21, net: 14.89 });
+    expect(overview).toMatchObject({ ...transactionTotals(eligible), internal: 35.19, count: 3 });
+  });
+
+  it("usa o dia de São Paulo e meses de calendário sem lacunas", () => {
+    expect(financialDate(new Date("2027-01-01T02:59:59Z"))).toBe("2026-12-31");
+    expect(recentMonths("2027-02-28", 6)).toEqual(["2026-09", "2026-10", "2026-11", "2026-12", "2027-01", "2027-02"]);
   });
 });

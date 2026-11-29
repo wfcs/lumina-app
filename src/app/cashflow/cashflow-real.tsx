@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Money } from "@/components/ui/money";
 import type { DbTransaction, UserCategory } from "@/lib/data";
 import { makeResolver } from "@/lib/cat-resolve";
+import { transactionTotals } from "@/lib/month-summary";
 import { brl } from "@/lib/format";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 import { TrendingUp, TrendingDown } from "lucide-react";
@@ -12,30 +13,17 @@ import { TrendingUp, TrendingDown } from "lucide-react";
 const tt = { background: "var(--card)", border: "1px solid var(--border)", borderRadius: 12, color: "var(--text)", fontSize: 12 };
 const PALETTE = ["#3E7B4F", "#F29A38", "#7FB48B", "#C98A4B", "#2F5D3A", "#F6C08A", "#B5385A", "#8A9A8E", "#5E8C6A", "#D9C7A8"];
 
-export function CashflowReal({ transactions, categories }: { transactions: DbTransaction[]; categories: UserCategory[] }) {
+export function CashflowReal({ months, transactions, categories }: { months: string[]; transactions: DbTransaction[]; categories: UserCategory[] }) {
   const resolver = makeResolver(categories);
-  const byMonth = new Map<string, { income: number; expense: number }>();
-  for (const t of transactions) {
-    const m = t.date.slice(0, 7);
-    const cur = byMonth.get(m) ?? { income: 0, expense: 0 };
-    if (t.amount >= 0) cur.income += t.amount; else cur.expense += Math.abs(t.amount);
-    byMonth.set(m, cur);
-  }
-  // Período único para tudo na tela: os 6 meses até o mês atual (parcelas futuras ficam de fora).
-  const thisMonth = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date()).slice(0, 7);
-  const keys = Array.from(byMonth.keys()).filter((m) => m <= thisMonth).sort().slice(-6);
-  const inPeriod = transactions.filter((t) => keys.includes(t.date.slice(0, 7)));
-  const months = keys.map((m) => {
-    const v = byMonth.get(m)!;
-    return { label: m.slice(5) + "/" + m.slice(2, 4), net: Math.round(v.income - v.expense), income: Math.round(v.income), expense: Math.round(v.expense) };
-  });
-  const totalNet = months.reduce((s, m) => s + m.net, 0);
-  const totalIncome = inPeriod.filter((t) => t.amount > 0).reduce((s, t) => s + t.amount, 0);
-  const totalExpense = inPeriod.filter((t) => t.amount < 0).reduce((s, t) => s + Math.abs(t.amount), 0);
+  const chart = months.map((month) => ({
+    label: month.slice(5) + "/" + month.slice(2, 4),
+    ...transactionTotals(transactions.filter((t) => t.date.startsWith(month))),
+  }));
+  const { net: totalNet, income: totalIncome, expense: totalExpense } = transactionTotals(transactions);
 
   const group = (sign: 1 | -1) => {
     const m = new Map<string, number>();
-    inPeriod.filter((t) => Math.sign(t.amount) === sign).forEach((t) => {
+    transactions.filter((t) => Math.sign(t.amount) === sign).forEach((t) => {
       const k = resolver.parentLabel(t);
       m.set(k, (m.get(k) ?? 0) + Math.abs(t.amount));
     });
@@ -47,7 +35,7 @@ export function CashflowReal({ transactions, categories }: { transactions: DbTra
   const top = byCat.slice(0, 8);
   const rest = byCat.slice(8).reduce((s, c) => s + c.value, 0);
   const tiles = rest > 0 ? [...top, { name: "Outros", value: rest, color: "#D9CFC0" }] : top;
-  const period = months.length ? `${months[0].label} a ${months[months.length - 1].label}` : "";
+  const period = `${chart[0].label} a ${chart[chart.length - 1].label}`;
 
   return (
     <div>
@@ -60,7 +48,7 @@ export function CashflowReal({ transactions, categories }: { transactions: DbTra
         </div>
         <div className="h-56">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={months} barGap={4}>
+            <BarChart data={chart} barGap={4}>
               <XAxis dataKey="label" tick={{ fontSize: 12, fill: "var(--muted)" }} axisLine={false} tickLine={false} />
               <YAxis width={64} tick={{ fontSize: 11, fill: "var(--muted)" }} axisLine={false} tickLine={false} tickFormatter={(v: number) => brl(v).replace(",00", "")} />
               <Tooltip contentStyle={tt} cursor={{ fill: "rgba(255,255,255,0.04)" }} formatter={(v: number, n: string) => [brl(v), n === "income" ? "Entradas" : "Saídas"]} />
