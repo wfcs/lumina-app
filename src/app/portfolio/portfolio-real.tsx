@@ -51,7 +51,7 @@ export function PortfolioReal({ accounts, investments, loans }: { accounts: DbAc
       <PageHeader title="Patrimônio" subtitle="O que você tem menos o que você deve (dados do Open Finance)" />
       <Card className="mb-5">
         <CardTitle>Patrimônio líquido</CardTitle>
-        <Money value={nw.net} countUp className={`text-3xl font-bold ${nw.net < 0 ? "text-danger" : ""}`} />
+        <Money value={nw.net} countUp className={`text-[28px] font-medium tracking-[-0.03em] ${nw.net < 0 ? "text-danger" : ""}`} />
         <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
           <span className="text-muted">Ativos <Money value={nw.assets} className="text-[var(--mint)] font-semibold" /></span>
           <span className="text-muted">Dívidas <Money value={-nw.debts} className="text-danger font-semibold" /></span>

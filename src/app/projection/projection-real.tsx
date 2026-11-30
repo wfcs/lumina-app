@@ -43,9 +43,9 @@ export function ProjectionReal({ accounts, transactions: all, categories }: { ac
       <PageHeader title="Projeção" subtitle="Estimativa de saldo dos próximos 6 meses (com base no seu histórico)" />
 
       <div className="grid sm:grid-cols-3 gap-3 mb-5">
-        <Card><CardTitle>Saldo atual</CardTitle><Money value={start} countUp className="text-2xl font-bold" /><p className="text-xs text-muted mt-1">contas (sem cartões)</p></Card>
-        <Card><CardTitle>Resultado médio/mês</CardTitle><Money value={monthlyNet} colorize countUp className="text-2xl font-bold" /><p className="text-xs text-muted mt-1">média de {n} {n === 1 ? "mês" : "meses"}</p></Card>
-        <Card><CardTitle>Saldo em 6 meses</CardTitle><Money value={future[5].saldo} colorize countUp className="text-2xl font-bold" /><p className="text-xs text-muted mt-1">projetado</p></Card>
+        <Card><CardTitle>Saldo atual</CardTitle><Money value={start} countUp className="text-[28px] font-medium tracking-[-0.03em]" /><p className="text-xs text-muted mt-1">contas (sem cartões)</p></Card>
+        <Card><CardTitle>Resultado médio/mês</CardTitle><Money value={monthlyNet} colorize countUp className="text-[28px] font-medium tracking-[-0.03em]" /><p className="text-xs text-muted mt-1">média de {n} {n === 1 ? "mês" : "meses"}</p></Card>
+        <Card><CardTitle>Saldo em 6 meses</CardTitle><Money value={future[5].saldo} colorize countUp className="text-[28px] font-medium tracking-[-0.03em]" /><p className="text-xs text-muted mt-1">projetado</p></Card>
       </div>
 
       {negativeMonth ? (

@@ -11,7 +11,7 @@ import { createRule } from "./actions";
 
 export interface RuleSeed { tx: RuleTx; categoryId: string }
 
-const slot = "rounded-t-lg rounded-b-sm border-0 border-b-[3px] border-[var(--accent-fill)] bg-[color-mix(in_srgb,var(--accent-fill)_12%,transparent)] px-2 font-bold text-[var(--text)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-fill)]";
+const slot = "rounded-t-lg rounded-b-sm border-0 border-b-[3px] border-[var(--accent-fill)] bg-[color-mix(in_srgb,var(--accent-fill)_12%,transparent)] px-2 italic text-[var(--text)] outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-fill)]";
 
 function guessMethod(t: RuleTx): RuleMethod {
   if (/\bpix\b/i.test(t.description ?? "")) return t.amount < 0 ? "pix_out" : "pix_in";
@@ -34,7 +34,10 @@ export function RulePanel({ seed, allTxs, categories, onClose, onCreated }: {
   const parents = categories.filter((c) => !c.parent_id);
   // Portal no <body>: ancestrais com transform (animações) quebram o position: fixed.
   const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const [open, setOpen] = useState(false);
+  // Sobe da borda inferior (380 ms, curva de gaveta); sai mais rápido (200 ms) antes de desmontar.
+  useEffect(() => { setMounted(true); const r = requestAnimationFrame(() => requestAnimationFrame(() => setOpen(true))); return () => cancelAnimationFrame(r); }, []);
+  const close = () => { setOpen(false); setTimeout(onClose, 200); };
 
   async function save() {
     setBusy(true); setErr(null);
@@ -47,13 +50,13 @@ export function RulePanel({ seed, allTxs, categories, onClose, onCreated }: {
 
   if (!mounted) return null;
   return createPortal(
-    <div role="dialog" aria-labelledby="rule-title" className="!fixed inset-x-0 bottom-6 z-50 mx-auto w-[min(780px,calc(100%-2rem))] card p-5 animate-fade-up shadow-2xl">
+    <div role="dialog" aria-labelledby="rule-title" data-open={open} className="sheet-panel !fixed inset-x-0 bottom-6 z-50 mx-auto w-[min(760px,calc(100%-2rem))] card !rounded-2xl !border-[var(--rule-strong)] p-6 shadow-[0_30px_80px_-30px_rgba(15,26,20,0.45)]">
       <div className="flex items-center justify-between">
-        <h3 id="rule-title" className="text-[11px] font-semibold text-muted uppercase tracking-[0.14em]">Categoria alterada · criar regra?</h3>
-        <button onClick={onClose} aria-label="Fechar" className="p-1 rounded-lg hover:bg-[var(--card-2)]"><X size={16} /></button>
+        <h3 id="rule-title" className="eyebrow">Categoria alterada · criar regra?</h3>
+        <button onClick={close} aria-label="Fechar" className="p-1 rounded-lg hover:bg-[var(--card-2)]"><X size={16} /></button>
       </div>
 
-      <p className="font-display text-lg sm:text-xl leading-[2.1] mt-2">
+      <p className="serif text-[22px] sm:text-[26px] leading-[1.9] mt-2">
         Sempre que{" "}
         <select aria-label="Tipo de transação" value={method} onChange={(e) => setMethod(e.target.value as RuleMethod)} className={`${slot} appearance-none cursor-pointer`}>
           {RULE_METHODS.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
@@ -89,8 +92,8 @@ export function RulePanel({ seed, allTxs, categories, onClose, onCreated }: {
       {err && <p className="text-xs text-danger mt-2">{err}</p>}
 
       <div className="flex justify-end gap-2 mt-4">
-        <button onClick={onClose} className="h-9 px-4 rounded-xl border border-[var(--border)] text-sm font-semibold">Só desta vez</button>
-        <button onClick={save} disabled={busy || !who.trim()} className="h-9 px-4 rounded-xl bg-[var(--accent-fill)] text-[var(--on-accent)] text-sm font-bold disabled:opacity-50">
+        <button onClick={close} className="h-10 px-4 rounded-[10px] border border-[var(--rule-strong)] text-sm font-medium">Só desta vez</button>
+        <button onClick={save} disabled={busy || !who.trim()} className="h-10 px-4 rounded-[10px] bg-[var(--accent-fill)] text-[var(--on-accent)] text-sm font-semibold disabled:opacity-50">
           {busy ? "Criando…" : "Criar regra"}
         </button>
       </div>
@@ -101,8 +104,15 @@ export function RulePanel({ seed, allTxs, categories, onClose, onCreated }: {
 
 /** Aviso curto no canto (também via portal, pelo mesmo motivo do painel). */
 export function Toast({ msg }: { msg: string }) {
+  // Entra e sai pela mesma borda (400 ms ease, padrão Sonner). Some sozinho antes do pai desmontar.
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const r = requestAnimationFrame(() => requestAnimationFrame(() => setOn(true)));
+    const t = setTimeout(() => setOn(false), 2700);
+    return () => { cancelAnimationFrame(r); clearTimeout(t); };
+  }, []);
   return createPortal(
-    <div role="status" className="fixed top-20 right-6 z-50 rounded-xl bg-[var(--accent)] px-4 py-3 text-sm font-bold text-[var(--bg)] shadow-lg animate-fade-up">{msg}</div>,
+    <div role="status" data-on={on} className="toast-panel fixed top-5 right-6 z-50 rounded-xl bg-[var(--text)] px-4 py-3 text-sm font-medium text-[var(--bg)] shadow-lg">{msg}</div>,
     document.body,
   );
 }

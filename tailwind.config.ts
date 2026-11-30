@@ -17,8 +17,9 @@ const config: Config = {
         neutral: "#8A9A8E",
       },
       fontFamily: {
-        sans: ["Manrope", "system-ui", "sans-serif"],
-        display: ["'Space Grotesk'", "Manrope", "sans-serif"],
+        sans: ["var(--font-geist-sans)", "system-ui", "sans-serif"],
+        display: ["var(--font-serif)", "Georgia", "serif"],
+        mono: ["var(--font-geist-mono)", "ui-monospace", "monospace"],
       },
       borderRadius: { xl: "1rem", "2xl": "1.25rem" },
       boxShadow: {
@@ -32,8 +33,7 @@ const config: Config = {
         float: { "0%,100%": { transform: "translate(0,0)" }, "50%": { transform: "translate(8px,-12px)" } },
       },
       animation: {
-        "fade-up": "fade-up 0.5s cubic-bezier(0.22,1,0.36,1) both",
-        float: "float 9s ease-in-out infinite",
+        "fade-up": "fade-up 0.4s cubic-bezier(0.23,1,0.32,1) both",
       },
     },
   },

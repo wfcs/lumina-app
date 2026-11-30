@@ -17,9 +17,9 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
     <div id="__app" className="flex min-h-screen">
       <SpotlightLayer />
       <Sidebar />
-      <div className="flex-1 flex flex-col md:ml-[252px] min-w-0">
+      <div className="flex-1 flex flex-col md:ml-[232px] min-w-0">
         <Header />
-        <main className="flex-1 px-4 md:px-8 pt-6 pb-24 md:pb-10 max-w-[1440px] w-full mx-auto">{children}</main>
+        <main className="flex-1 px-4 md:px-12 pt-8 md:pt-11 pb-24 md:pb-16 max-w-[1320px] w-full">{children}</main>
       </div>
       <FeedbackWidget />
     </div>

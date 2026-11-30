@@ -16,11 +16,10 @@ export default function OnboardingPage() {
 
   return (
     <div className="min-h-screen grid place-items-center px-4 relative overflow-hidden">
-      <div className="orb h-72 w-72 -top-10 right-0" style={{ background: "radial-gradient(circle, #F29A38, transparent 70%)" }} />
       <div className="relative w-full max-w-md">
         <div className="card p-6">
           <LuminaMark size={44} className="mb-4" />
-          <h1 className="font-display text-xl font-bold">Confirme sua identidade</h1>
+          <h1 className="font-display text-[34px] leading-tight">Confirme sua identidade</h1>
           <p className="text-sm text-muted mt-1 mb-6">
             Para continuar, informe um <b>CPF</b> ou <b>CNPJ</b> válido. Ele identifica sua conta de forma única no Lumina.
           </p>

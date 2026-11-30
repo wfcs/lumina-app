@@ -34,7 +34,7 @@ export function FeedbackWidget() {
         onClick={() => setOpen(true)}
         title="Enviar feedback"
         aria-label="Enviar feedback"
-        className="fixed bottom-5 right-5 z-30 h-12 w-12 sm:w-auto justify-center sm:px-4 rounded-full flex items-center gap-2 text-white font-semibold text-sm shadow-glow-violet"
+        className="fixed bottom-5 right-5 z-30 h-12 w-12 sm:w-auto justify-center sm:px-4 rounded-full flex items-center gap-2 text-white font-semibold text-sm"
         style={{ background: "var(--accent-fill)", color: "var(--on-accent)" }}
       >
         <MessageSquarePlus size={18} /> <span className="hidden sm:inline">Feedback</span>

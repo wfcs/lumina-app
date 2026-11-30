@@ -2,35 +2,41 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ── Tema escuro na paleta Branco Quente / Verde Folha / Tangerina ──
-   Fundo verde quase preto, cartões em verde-floresta, texto em Branco Quente.
-   Verde Folha clareado (#8FD1A3) para links e série principal; Tangerina segue no botão.
-   Contraste sobre o cartão #18291F: texto 14,2:1 · muted 8,2:1 · verde 8,6:1 ·
-   tangerina 6,9:1 · botão tangerina com texto #1F3327 6,1:1. */
+/* ── Lumina · "Livro-caixa editorial" (docs/redesign/diagnostico_direcao_visual.md) ──
+   Papel quente dominante, tinta verde-floresta, réguas finas, tangerina 1× por tela.
+   Tipos: Instrument Serif (manchetes), Geist (interface), Geist Mono (valores).
+   Motion (Emil Kowalski): ease-out forte, UI < 300 ms, nada de animação em ação frequente. */
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
 :root, .dark {
-  --bg: #0F1A14;         /* verde quase preto: cartões se destacam do fundo */
+  --bg: #0F1A14;          /* noite verde */
   --bg-elev: #13211A;
-  --card: #18291F;
-  --card-2: #20352A;
-  --border: #2C4637;
-  --border-soft: #20352A;
-  --text: #FAF6EF;       /* Branco Quente */
+  --card: #16261D;
+  --card-2: #1C3024;
+  --border: #253E30;      /* régua */
+  --border-soft: #1C3024;
+  --rule-strong: #34523F;
+  --text: #FAF6EF;        /* Branco Quente: 15:1 */
   --muted: #B3C2B6;
-  --accent: #8FD1A3;     /* Verde Folha clareado: links, linhas, série principal */
-  --accent-fill: #F29A38;/* Tangerina: botão */
+  --accent: #8FD1A3;      /* Verde Folha clareado */
+  --accent-fill: #F29A38; /* Tangerina */
+  --tang-ink: #F5B06A;    /* tangerina como texto */
   --on-accent: #1F3327;
   --indigo: #FAF6EF;
-  --violet: #F29A38;     /* par do gradiente verde → tangerina */
-  --mint: #6FD192;       /* positivo */
-  --peach: #FCE3C4;      /* cartão de destaque: tangerina clara (texto 10,8:1) */
+  --violet: #F29A38;
+  --mint: #6FD192;
+  --peach: #FCE3C4;
   --on-peach: #1F3327;
   --on-peach-muted: #5A4A3A;
   --danger: #F0839F;
   --warn: #F5B06A;
-  /* canais RGB para as cores do Tailwind com opacidade (text-danger, bg-danger/10…) */
   --danger-rgb: 240 131 159;
   --positive-rgb: 111 209 146;
   --warn-rgb: 245 176 106;
+  --grain: 0.05;
   /* gráficos: todas ≥ 5,7:1 sobre o cartão e com texto escuro legível por cima */
   --chart-1: #8FD1A3; --chart-2: #F29A38; --chart-3: #5FAF7C; --chart-4: #E0A86A; --chart-5: #C5E6CF;
   --chart-6: #F6C08A; --chart-7: #F0839F; --chart-8: #A9B8AD; --chart-9: #7CC4B0; --chart-10: #D9C7A8;
@@ -42,24 +48,23 @@
   --on-chart-other: #0F1A14;
 }
 .light {
-  /* Branco Quente (fundo) · Verde Folha (secundária: menu, títulos, links) · Tangerina (destaque: botões).
-     Contraste: verde sobre o fundo 4,7:1; botão tangerina com texto verde-escuro 6,1:1
-     (verde-folha sobre tangerina dá 2,3:1 e reprova); tangerina como texto usa #A3560C. */
-  --bg: #FAF6EF;
-  --bg-elev: #FFFFFF;
-  --card: #FFFFFF;
+  --bg: #FAF6EF;          /* papel */
+  --bg-elev: #FAF6EF;
+  --card: #FFFDF9;        /* folha */
   --card-2: #F3EDE2;
-  --border: #E6DDCE;
+  --border: #E2D8C7;      /* régua */
   --border-soft: #EFE8DC;
-  --text: #1F3327;       /* verde quase preto: 12,5:1 sobre o fundo */
-  --muted: #5B6B5F;      /* 5,3:1 */
-  --accent: #3E7B4F;     /* Verde Folha: links, linhas, série principal */
-  --accent-fill: #F29A38;/* Tangerina: botão */
+  --rule-strong: #C9BBA4;
+  --text: #1F3327;        /* tinta: 12,5:1 */
+  --muted: #5B6B5F;       /* 5,3:1 */
+  --accent: #3E7B4F;      /* Verde Folha: 4,7:1 */
+  --accent-fill: #F29A38; /* Tangerina (botão, texto #1F3327 a 6,1:1) */
+  --tang-ink: #A3560C;    /* tangerina como texto: 4,9:1 */
   --on-accent: #1F3327;
   --indigo: #1F3327;
   --violet: #F29A38;
-  --mint: #2F7A47;       /* positivo */
-  --peach: #FCE3C4;      /* cartão de destaque: tangerina clara */
+  --mint: #2F7A47;
+  --peach: #FCE3C4;
   --on-peach: #1F3327;
   --on-peach-muted: #5A4A3A;
   --danger: #B5385A;
@@ -67,6 +72,7 @@
   --danger-rgb: 181 56 90;
   --positive-rgb: 47 122 71;
   --warn-rgb: 163 86 12;
+  --grain: 0.035;
   /* gráficos: todas ≥ 3:1 sobre o cartão branco (WCAG 1.4.11) e distintas entre si (ΔE ≥ 17) */
   --chart-1: #3E7B4F; --chart-2: #D9740B; --chart-3: #2A7F8E; --chart-4: #9A5B26; --chart-5: #6B7A1F;
   --chart-6: #B5385A; --chart-7: #8A4F7D; --chart-8: #4A6FA5; --chart-9: #5F6B73; --chart-10: #A88345;
@@ -80,91 +86,82 @@
 
 * { border-color: var(--border); }
 html, body { background: var(--bg); color: var(--text); }
-body { -webkit-font-smoothing: antialiased; font-feature-settings: "ss01", "cv01"; }
+body { -webkit-font-smoothing: antialiased; font-size: 15px; line-height: 1.5; }
+h1, h2, h3 { text-wrap: balance; }
+p { text-wrap: pretty; }
 
-/* Grão sutil */
+/* Grão de papel, estático */
 body::before {
-  content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0.04;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: var(--grain);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 #__app { position: relative; z-index: 1; }
 
-.card {
-  position: relative;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--card) 92%, transparent), var(--card));
-  border: 1px solid var(--border);
-  border-radius: 1.25rem;
-  box-shadow: 0 1px 0 0 rgba(255,255,255,0.03) inset, 0 16px 40px -24px rgba(0,0,0,0.7);
-}
-.light .card { background: var(--card); box-shadow: 0 1px 2px rgba(28,23,71,0.04), 0 10px 28px -18px rgba(120,80,40,0.22); }
-.light body::before { opacity: 0.025; }
-
-.sidebar-indigo {
-  /* Menu lateral em Verde Folha (texto branco 5,1:1), nos dois temas. */
-  --bg-elev: #3E7B4F; --text: #FFFFFF; --muted: #F0F7F1; --border: #356A44;
-  --accent: #F29A38; --card-2: #356A44; --mint: #F29A38; color: var(--text);
-}
-
-/* Cartão de destaque em pêssego (30% da paleta): 1 por tela, para o número-veredito. */
+/* Folha: superfície plana com régua; cartão só agrupa ou é clicável */
+.card { position: relative; background: var(--card); border: 1px solid var(--border); border-radius: 14px; }
 .card.card-peach { background: var(--peach); border-color: transparent; color: var(--on-peach); }
 .card-peach .text-muted { color: var(--on-peach-muted); }
-
-.card, .grid > * { min-width: 0; } /* item de grid não estoura a coluna no celular */
+.card, .grid > * { min-width: 0; }
+a.card { transition: border-color 150ms ease, background-color 150ms ease; }
+@media (hover: hover) and (pointer: fine) { a.card:hover { border-color: var(--rule-strong); } }
 
 .hairline { border: 1px solid var(--border); }
+.rule-ink { border-color: var(--text); }
 .text-muted { color: var(--muted); }
+.text-tang { color: var(--tang-ink); }
 
-.text-gradient {
-  background: linear-gradient(100deg, var(--accent), var(--violet));
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-}
+/* Tipografia */
+.font-display, .serif { font-family: var(--font-serif), Georgia, serif; font-weight: 400; letter-spacing: -0.02em; }
+.num { font-family: var(--font-geist-mono), ui-monospace, monospace; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.eyebrow { font-size: 11px; font-weight: 500; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); line-height: 1.2; }
+.masthead-title { font-family: var(--font-serif), Georgia, serif; font-weight: 400; letter-spacing: -0.035em; line-height: 0.92; }
+.masthead-title em { font-style: italic; color: var(--muted); font-size: 0.42em; letter-spacing: -0.01em; margin-left: 0.25em; vertical-align: 0.9em; }
+.lede-title { font-family: var(--font-serif), Georgia, serif; font-weight: 400; letter-spacing: -0.02em; line-height: 1.12; }
+.hl { font-style: italic; background: linear-gradient(transparent 62%, color-mix(in srgb, var(--accent-fill) 38%, transparent) 62%); padding: 0 .08em; }
+.text-gradient { color: var(--accent); }
 .glow-num { text-shadow: none; }
 
-.orb { position: absolute; border-radius: 9999px; filter: blur(48px); opacity: 0.5; pointer-events: none; }
-.num { font-family: 'Space Grotesk', Manrope, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+/* Feedback de toque (100–160 ms, ease-out forte) em tudo que é pressionável */
+button, [role="button"], a.press, .press {
+  transition-property: transform, background-color, border-color, color, opacity;
+  transition-duration: 140ms, 150ms, 150ms, 150ms, 150ms;
+  transition-timing-function: var(--ease-out), ease, ease, ease, ease;
+}
+button:not(:disabled):active, [role="button"]:active, a.press:active, .press:active { transform: scale(0.97); }
+
+/* Troca de estado (ex.: mês): sai/entra na direção da navegação; transição interrompível */
+.swap { display: inline-block; transition: opacity 220ms var(--ease-out), transform 220ms var(--ease-out), filter 220ms var(--ease-out); }
+.swapping .swap { opacity: 0; filter: blur(2px); transform: translateY(var(--dir, 6px)); transition-duration: 120ms; }
+
+/* Entrada única (1ª visita da tela na sessão): título lidera, veredito acompanha */
+.intro .masthead-title { animation: rise 520ms var(--ease-out) both; }
+.intro .lede-title { animation: rise 460ms var(--ease-out) 70ms both; }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); filter: blur(3px); } }
+@keyframes fade { from { opacity: 0; } }
+
+/* Barras de ranking e progresso crescem uma vez */
+@keyframes grow { from { transform: scaleX(0.001); } }
+.grow-once { transform-origin: left; animation: grow 500ms var(--ease-out) both; }
+
+/* Painel inferior (drawer) e aviso (toast): entram e saem pela mesma borda */
+.sheet-panel { transform: translateY(calc(100% + 40px)); transition: transform 200ms var(--ease-out); }
+.sheet-panel[data-open="true"] { transform: none; transition: transform 380ms var(--ease-drawer); }
+.toast-panel { transition: transform 400ms ease, opacity 400ms ease; }
+.toast-panel[data-on="false"] { transform: translateY(-140%); opacity: 0; }
 
 ::-webkit-scrollbar { width: 9px; height: 9px; }
-::-webkit-scrollbar-thumb { background: #2C4637; border-radius: 9999px; }
+::-webkit-scrollbar-thumb { background: var(--rule-strong); border-radius: 9999px; }
 ::-webkit-scrollbar-track { background: transparent; }
-.light ::-webkit-scrollbar-thumb { background: #DCCFBC; }
 
-/* ── Componentes adaptados do React Bits (src/components/fx) ── */
-/* Spotlight Card: luz da cor de destaque segue o ponteiro em cartões clicáveis. */
-a.card, .card.spotlight { isolation: isolate; transition: transform .2s ease, border-color .2s ease; }
-a.card::after, .card.spotlight::after {
-  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1;
-  opacity: 0; transition: opacity .25s ease;
-  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--accent) 14%, transparent), transparent 70%);
-}
-a.card:hover::after, .card.spotlight:hover::after { opacity: 1; }
-a.card:hover, .card.spotlight:hover { border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); }
-a.card:hover { transform: translateY(-2px); }
-
-/* Shiny Text: brilho atravessa o texto a cada 3 s. */
-.shiny-text {
-  background: linear-gradient(110deg, currentColor 40%, color-mix(in srgb, currentColor 35%, #fff) 50%, currentColor 60%);
-  background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: inherit;
-  -webkit-text-fill-color: transparent; animation: shiny 3s linear infinite;
-}
-@keyframes shiny { from { background-position: 125% 0; } to { background-position: -125% 0; } }
-
-/* Border Glow: borda com luz girando, destaque → tangerina clara. */
-@property --bg-angle { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
-.border-glow { position: relative; border-radius: 14px; }
-.border-glow::before {
-  content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none;
-  background: conic-gradient(from var(--bg-angle), transparent 0 55%, var(--accent) 70%, var(--peach) 80%, transparent 95%);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor; mask-composite: exclude; animation: bg-spin 4s linear infinite;
-}
-@keyframes bg-spin { to { --bg-angle: 360deg; } }
-
-/* Barras de ranking crescem da esquerda ao abrir (Fluxo de Caixa). */
-@keyframes grow { from { transform: scaleX(0); } }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .shiny-text { animation: none; -webkit-text-fill-color: currentColor; background: none; }
-  .border-glow::before { animation: none; background: linear-gradient(90deg, var(--accent), var(--peach)); }
-  a.card:hover { transform: none; }
-  [class*="animate-[grow"] { animation: none !important; }
+  .swapping .swap { transform: none; filter: none; }
+  .intro .masthead-title, .intro .lede-title { animation: fade 300ms ease both; }
+  .grow-once, [class*="animate-[grow"] { animation: none !important; }
+  .sheet-panel, .sheet-panel[data-open="true"] { transition: opacity 200ms ease; }
+  button:active, [role="button"]:active, a.press:active, .press:active { transform: none; }
 }
+
+/* Valor grande em serifa (ex.: patrimônio): serifa vence a mono, mantendo algarismos alinhados */
+.num.serif { font-family: var(--font-serif), Georgia, serif; font-variant-numeric: lining-nums tabular-nums; }

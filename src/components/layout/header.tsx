@@ -38,11 +38,11 @@ export function Header() {
   }
 
   return (
-    <header className="h-[72px] sticky top-0 z-20 flex items-center gap-3 px-4 md:px-8 border-b border-[var(--border)] bg-[var(--bg)]/70 backdrop-blur-xl">
+    <header className="h-[64px] sticky top-0 z-20 flex items-center gap-3 px-4 md:px-12 border-b bg-[var(--bg)]/85 backdrop-blur-md">
       <button className="md:hidden text-muted grid place-items-center h-11 w-11 -ml-2 rounded-xl" aria-label="Abrir menu" onClick={() => setMobileNav(true)}><Menu size={20} /></button>
 
-      <div className="hidden sm:flex items-center gap-2 px-3 h-9 rounded-xl border border-[var(--border)] bg-[var(--card)] text-muted text-sm w-64">
-        <Search size={15} /><span className="text-xs">Buscar transações, contas…</span>
+      <div className="hidden sm:flex items-center gap-2 px-3 h-9 rounded-[10px] border text-muted text-[13px] w-full max-w-[360px]">
+        <Search size={15} strokeWidth={1.75} /><span>Buscar transações, contas…</span>
       </div>
 
       {msg && (
@@ -50,13 +50,13 @@ export function Header() {
       )}
 
       <div className="ml-auto flex items-center gap-2">
-        <span className="hidden md:inline-flex items-center gap-1.5 text-xs text-muted px-3 h-9 rounded-xl border border-[var(--border)] bg-[var(--card)]">
-          <span className="h-1.5 w-1.5 rounded-full bg-[var(--mint)] shadow-glow-mint" /> conectado
+        <span className="hidden md:inline-flex items-center gap-2 text-xs text-muted pr-2">
+          <span className="h-1.5 w-1.5 rounded-full bg-[var(--mint)]" /> Open Finance conectado
         </span>
         <IconBtn title="Atualizar dados (Open Finance)" onClick={resync}>
           <RefreshCw size={17} className={refreshing ? "animate-spin" : ""} />
         </IconBtn>
-        <IconBtn title="Notificações"><Bell size={17} /><span className="absolute top-2 right-2 h-1.5 w-1.5 rounded-full bg-danger" /></IconBtn>
+        <IconBtn title="Notificações"><Bell size={17} /><span className="absolute top-2 right-2 h-1.5 w-1.5 rounded-full bg-[var(--accent-fill)]" /></IconBtn>
         <IconBtn title={hideValues ? "Mostrar valores" : "Ocultar valores"} onClick={toggleHideValues}>
           {hideValues ? <EyeOff size={17} /> : <Eye size={17} />}
         </IconBtn>
@@ -73,7 +73,7 @@ export function Header() {
 function IconBtn({ children, title, onClick }: { children: React.ReactNode; title: string; onClick?: () => void }) {
   return (
     <button onClick={onClick} title={title} aria-label={title}
-      className="relative grid place-items-center h-11 w-11 md:h-9 md:w-9 rounded-xl border border-[var(--border)] bg-[var(--card)] text-muted hover:text-[var(--text)] hover:border-[var(--accent)]/40 transition-colors">
+      className="relative grid place-items-center h-11 w-11 md:h-9 md:w-9 rounded-[10px] border text-muted hover:text-[var(--text)] hover:border-[var(--rule-strong)]">
       {children}
     </button>
   );

@@ -1,8 +1,6 @@
 "use client";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import SoftAurora from "@/components/fx/SoftAurora";
-import { LuminaMark } from "@/components/ui/lumina-mark";
 
 type Provider = "google" | "azure" | "discord";
 
@@ -29,31 +27,27 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen grid place-items-center px-4 relative overflow-hidden">
-      {/* React Bits · Soft Aurora: fundo animado em ciano e pêssego, só nesta tela. */}
-      <SoftAurora className="absolute inset-0 pointer-events-none" color1="#3E7B4F" color2="#F29A38"
-        speed={0.35} brightness={0.7} opacity={0.55} enableMouseInteraction={false} clickPulse={false} />
+    <div className="min-h-screen grid lg:grid-cols-[1.1fr_1fr]">
+      {/* Manchete editorial (sem fundo animado: a primeira impressão vem do tipo, não do efeito) */}
+      <div className="hidden lg:flex flex-col justify-between p-14 border-r intro">
+        <div className="serif italic text-[30px] leading-none">Lumina</div>
+        <h1 className="masthead-title text-[76px] xl:text-[92px] max-w-[11ch]">Seu dinheiro, lido com <em className="!text-[1em] !align-baseline !ml-0">clareza</em>.</h1>
+        <p className="text-muted max-w-[42ch]">Contas, cartões e dívidas do Open Finance num só caderno. Somente leitura: o Lumina nunca move o seu dinheiro.</p>
+      </div>
 
-      <div className="relative w-full max-w-sm">
-        <div className="flex items-center gap-3 mb-8 justify-center">
-          <LuminaMark size={46} />
-          <div>
-            <div className="font-display font-bold text-2xl tracking-tight">Lumina</div>
-            <div className="text-xs uppercase tracking-[0.2em] text-muted">Clareza financeira</div>
-          </div>
-        </div>
-
-        <div className="card p-6">
-          <h1 className="font-display text-xl font-bold mb-1">Entrar</h1>
+      <div className="grid place-items-center px-6 py-16">
+        <div className="w-full max-w-[360px]">
+          <div className="lg:hidden serif italic text-[36px] leading-none mb-10">Lumina</div>
+          <p className="eyebrow mb-3">Entrar</p>
           <p className="text-sm text-muted mb-6">Use uma conta para acessar o Lumina.</p>
 
-          <div className="space-y-2.5">
+          <div className="grid gap-2.5">
             {providers.map((p) => (
               <button
                 key={p.id}
                 onClick={() => signIn(p.id)}
                 disabled={loading !== null}
-                className="w-full flex items-center justify-center gap-3 h-11 rounded-xl border border-[var(--border)] bg-[var(--card-2)] text-sm font-semibold hover:border-[var(--accent)]/50 transition-colors disabled:opacity-60"
+                className="w-full flex items-center justify-center gap-3 h-12 rounded-xl border border-[var(--rule-strong)] bg-[var(--card)] text-sm font-medium hover:bg-[var(--card-2)] disabled:opacity-60"
               >
                 <span className="shrink-0">{p.logo}</span>
                 {loading === p.id ? "Redirecionando…" : p.label}
@@ -61,7 +55,7 @@ export default function LoginPage() {
             ))}
           </div>
 
-          <p className="text-[11px] text-muted mt-6 text-center leading-relaxed">
+          <p className="text-xs text-muted mt-6 leading-relaxed">
             Ao continuar, você concorda em informar um CPF ou CNPJ válido na próxima etapa.
             Seus dados são protegidos conforme a LGPD.
           </p>

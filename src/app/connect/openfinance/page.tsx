@@ -43,14 +43,12 @@ export default function OpenFinancePage() {
 
   return (
     <div className="min-h-screen grid place-items-center px-4 relative overflow-hidden">
-      <div className="orb h-80 w-80 -top-10 -left-10" style={{ background: "radial-gradient(circle, #F29A38, transparent 70%)" }} />
-      <div className="orb h-72 w-72 bottom-0 right-0 animate-float" style={{ background: "radial-gradient(circle, #3E7B4F, transparent 70%)" }} />
 
       <div className="relative w-full max-w-md">
         <a href="/connect" className="inline-flex items-center gap-1 text-xs text-muted hover:text-[var(--text)] mb-3"><ArrowLeft size={13} /> Voltar para as opções</a>
         <div className="card p-6 text-center">
           <div className="flex justify-center mb-4"><LuminaMark size={48} /></div>
-          <h1 className="font-display text-xl font-bold">Conectar via Open Finance</h1>
+          <h1 className="font-display text-[34px] leading-tight">Conectar via Open Finance</h1>
           <p className="text-sm text-muted mt-1 mb-5">Autorize no site do seu banco (regulado pelo BACEN). O Lumina só lê — nunca move dinheiro.</p>
 
           <Stepper steps={["Escolher banco", "Autorizar", "Sincronizar"]} current={syncing ? 2 : opened ? 1 : 0} />

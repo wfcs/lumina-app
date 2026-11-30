@@ -32,14 +32,13 @@ export default function ImportPage() {
 
   return (
     <div className="min-h-screen grid place-items-center px-4 relative overflow-hidden">
-      <div className="orb h-72 w-72 -top-10 right-0" style={{ background: "radial-gradient(circle, #4FCE9A, transparent 70%)" }} />
       <div className="relative w-full max-w-md">
         <Link />
         <div className="card p-6">
           <div className="h-12 w-12 rounded-2xl grid place-items-center mb-4 border border-[var(--mint)]/30 bg-[var(--mint)]/10">
             <FileUp size={22} className="text-[var(--mint)]" />
           </div>
-          <h1 className="font-display text-xl font-bold">Importar extrato</h1>
+          <h1 className="font-display text-[34px] leading-tight">Importar extrato</h1>
           <p className="text-sm text-muted mt-1 mb-5">
             No app/site do seu banco, exporte o extrato em <b>OFX</b> ou <b>CSV</b> e selecione o arquivo abaixo.
           </p>

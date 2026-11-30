@@ -102,7 +102,7 @@ export function BillsReal({ accounts, transactions, cardSettings }: { accounts: 
 
       {/* SEÇÃO 1 — Resumo total */}
       <Card className="mb-5">
-        <Money value={agg.total} className="text-4xl font-bold leading-none" />
+        <Money value={agg.total} className="text-[28px] font-medium tracking-[-0.03em] leading-none" />
         <p className="text-sm text-muted mt-1 mb-4">Total a pagar</p>
         <div className="border-t border-[var(--border)] pt-3 space-y-2 text-sm">
           <Row label="Parcelas" value={agg.parcelas} />
@@ -122,7 +122,7 @@ export function BillsReal({ accounts, transactions, cardSettings }: { accounts: 
       </Card>
 
       {/* SEÇÃO 2 — Ciclos de faturamento (Gantt) */}
-      <h2 className="font-display font-bold text-lg mb-3">Ciclos de Faturamento</h2>
+      <h2 className="font-display text-[26px] leading-none mt-10 mb-4">Ciclos de Faturamento</h2>
       <Card className="mb-5">
         <p className="text-xs text-muted mb-4">Informe o <b>fechamento</b> e o <b>vencimento</b> de cada cartão para ciclos precisos. Barra cinza = fatura passada; barra colorida = ciclo atual. Linha = hoje.</p>
         <div className="space-y-5">
@@ -151,7 +151,7 @@ export function BillsReal({ accounts, transactions, cardSettings }: { accounts: 
       </Card>
 
       {/* SEÇÃO 3 — Próximas faturas */}
-      <h2 className="font-display font-bold text-lg mb-3">Próximas Faturas</h2>
+      <h2 className="font-display text-[26px] leading-none mt-10 mb-4">Próximas Faturas</h2>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
         {per.map((p) => {
           const days = Math.round((p.cyc.due.getTime() - p.cyc.today.getTime()) / 86400000);
@@ -187,7 +187,7 @@ export function BillsReal({ accounts, transactions, cardSettings }: { accounts: 
       </div>
 
       {/* SEÇÃO 4 — Recentemente pagas */}
-      <h2 className="font-display font-bold text-lg mb-3">Recentemente Pagas</h2>
+      <h2 className="font-display text-[26px] leading-none mt-10 mb-4">Recentemente Pagas</h2>
       <Card className="text-center py-8 text-muted text-sm">
         Faturas pagas confirmadas pelo banco ainda não são sincronizadas. Chega quando ligarmos o produto de faturas do Open Finance.
       </Card>

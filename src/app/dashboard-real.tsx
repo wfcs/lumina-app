@@ -1,18 +1,18 @@
 "use client";
 import Link from "next/link";
-import { motion } from "framer-motion";
 import { AreaChart, Area, ResponsiveContainer } from "recharts";
 import { Money } from "@/components/ui/money";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import type { DbAccount, DbTransaction, DbConnection, UserCategory, DbInvestment, DbDebt } from "@/lib/data";
 import { netWorth } from "@/lib/net-worth";
-import { ShinyText } from "@/components/fx/shiny-text";
 import { AnimatedList } from "@/components/fx/animated-list";
-import { brl } from "@/lib/format";
+import { brl, money, shortDate } from "@/lib/format";
 import { makeResolver } from "@/lib/cat-resolve";
-import { ArrowRight, ArrowUpRight, Sparkles, Wallet, ChevronLeft, ChevronRight } from "lucide-react";
-import { useState } from "react";
+import { useUI } from "@/lib/store";
+import { useIntro } from "@/lib/use-intro";
+import { ArrowRight, ArrowLeftRight, ChevronLeft, ChevronRight, CreditCard, PiggyBank, Tags, Target, TrendingUp, Wallet, type LucideIcon } from "lucide-react";
+import { useRef, useState } from "react";
 import { monthSummary, monthsAvailable, isCardPayment } from "@/lib/month-summary";
 import { countable, makeIsInternal } from "@/lib/internal-transfer";
 
@@ -21,7 +21,6 @@ const pad = (n: number) => String(n).padStart(2, "0");
 
 export function DashboardReal({ accounts, transactions, connections, categories, investments, loans }: { accounts: DbAccount[]; transactions: DbTransaction[]; connections: DbConnection[]; categories: UserCategory[]; investments: DbInvestment[]; loans: DbDebt[] }) {
   const resolver = makeResolver(categories);
-  const emojiById = new Map(categories.map((c) => [c.id, c.emoji]));
   const connById = new Map(connections.map((c) => [c.id, c]));
   const isCredit = (a: DbAccount) => (a.type ?? "").toUpperCase() === "CREDIT";
 
@@ -39,8 +38,23 @@ export function DashboardReal({ accounts, transactions, connections, categories,
   const activeTx = transactions.filter((t) => typeByAccount.has(t.account_id) && t.date <= todayStr);
   const months = monthsAvailable(activeTx, todayStr.slice(0, 7));
   const [month, setMonth] = useState(months[0] ?? todayStr.slice(0, 7));
+  const fmt = useUI((s) => s.amountFormat);
+  const intro = useIntro("/");
+  // Troca de mês: os números saem e entram na direção da navegação (220 ms, interrompível).
+  const [swapping, setSwapping] = useState(false);
+  const [dir, setDir] = useState(6);
+  const swapTimer = useRef<ReturnType<typeof setTimeout>>();
+  function changeMonth(next: string | undefined) {
+    if (!next || next === month) return;
+    setDir(next < month ? 6 : -6);
+    setSwapping(true);
+    clearTimeout(swapTimer.current);
+    swapTimer.current = setTimeout(() => { setMonth(next); requestAnimationFrame(() => setSwapping(false)); }, 120);
+  }
   const idx = months.indexOf(month);
   const monthLabel = new Date(`${month}-15T12:00:00`).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+  const monthName = new Date(`${month}-15T12:00:00`).toLocaleDateString("pt-BR", { month: "long" });
+  const monthYear = month.slice(0, 4);
   // Entre contas próprias não é entrada nem saída (ver src/lib/internal-transfer.ts).
   const isInternal = makeIsInternal(categories);
   const counted = countable(activeTx, isInternal);
@@ -109,222 +123,209 @@ export function DashboardReal({ accounts, transactions, connections, categories,
   const reservaTarget = expense > 0 ? expense * 6 : 0;
   const reservaPct = reservaTarget > 0 ? (reservaCurrent / reservaTarget) * 100 : 0;
 
+  const verdict = sum.net < 0
+    ? <>Você gastou <span className="hl">{money(-sum.net, fmt)}</span> a mais do que entrou.</>
+    : <>Sobraram <span className="hl">{money(sum.net, fmt)}</span> no mês.</>;
+
   return (
-    <div className="space-y-5">
-      {/* Topo + seletor de mês */}
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="font-display text-3xl font-bold tracking-tight">Olá, Felipe 👋</h1>
-          <p className="text-muted text-sm mt-1">Sua clareza financeira · {activeConns} {activeConns === 1 ? "conexão ativa" : "conexões ativas"}</p>
-        </div>
-        <div className="flex items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--card)] p-1" role="group" aria-label="Mês">
-          <button className="grid place-items-center h-10 w-10 rounded-full text-muted hover:bg-[var(--card-2)] disabled:opacity-30" aria-label="Mês anterior"
-            disabled={idx < 0 || idx >= months.length - 1} onClick={() => setMonth(months[idx + 1])}><ChevronLeft size={18} /></button>
-          <select value={month} onChange={(e) => setMonth(e.target.value)} aria-label="Escolher mês"
-            className="bg-transparent text-sm font-semibold outline-none cursor-pointer px-1 h-10">
-            {months.map((m) => <option key={m} value={m}>{new Date(`${m}-15T12:00:00`).toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}</option>)}
-          </select>
-          <button className="grid place-items-center h-10 w-10 rounded-full text-muted hover:bg-[var(--card-2)] disabled:opacity-30" aria-label="Próximo mês"
-            disabled={idx <= 0} onClick={() => setMonth(months[idx - 1])}><ChevronRight size={18} /></button>
-        </div>
-      </div>
+    <div className={swapping ? "swapping" : ""} style={{ ["--dir" as string]: `${dir}px` }}>
+      {/* Manchete: o mês */}
+      <div className={intro ? "intro" : ""}>
+        <header className="grid grid-cols-[1fr_auto] items-end gap-6 pb-5 border-b rule-ink">
+          <div className="min-w-0">
+            <p className="eyebrow mb-3.5">Visão geral · {activeConns} {activeConns === 1 ? "conexão ativa" : "conexões ativas"}</p>
+            <h1 className="masthead-title text-[56px] sm:text-[80px] lg:text-[104px] capitalize">
+              <span className="swap">{monthName}</span><em className="swap">{monthYear}</em>
+            </h1>
+          </div>
+          <div className="flex items-center gap-1.5" role="group" aria-label="Mês">
+            <select value={month} onChange={(e) => changeMonth(e.target.value)} aria-label="Escolher mês"
+              className="hidden sm:block h-11 bg-transparent text-sm text-muted outline-none cursor-pointer pr-1">
+              {months.map((m) => <option key={m} value={m}>{new Date(`${m}-15T12:00:00`).toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}</option>)}
+            </select>
+            <button className="grid place-items-center h-11 w-11 rounded-full border border-[var(--rule-strong)] disabled:opacity-30" aria-label="Mês anterior"
+              disabled={idx < 0 || idx >= months.length - 1} onClick={() => changeMonth(months[idx + 1])}><ChevronLeft size={18} strokeWidth={1.75} /></button>
+            <button className="grid place-items-center h-11 w-11 rounded-full border border-[var(--rule-strong)] disabled:opacity-30" aria-label="Próximo mês"
+              disabled={idx <= 0} onClick={() => changeMonth(months[idx - 1])}><ChevronRight size={18} strokeWidth={1.75} /></button>
+          </div>
+        </header>
 
-      {/* Mês escolhido: entradas, saídas e saldo */}
-      <div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="card p-5 animate-fade-up">
-            <p className="text-xs text-muted">Entradas</p>
-            <Money value={sum.income} countUp className="text-3xl font-bold text-[var(--mint)] block mt-1" />
-            <p className="text-xs text-muted mt-1">o que entrou nas contas em {monthLabel}</p>
-          </div>
-          <div className="card p-5 animate-fade-up">
-            <p className="text-xs text-muted">Saídas</p>
-            <Money value={-sum.expense} countUp className="text-3xl font-bold text-danger block mt-1" />
-            <p className="text-xs text-muted mt-1">gastos, Pix enviados e parcelas</p>
-          </div>
-          <div className="card card-peach p-5 animate-fade-up">
-            <p className="text-xs text-muted">Saldo do mês</p>
-            <Money value={sum.net} countUp className="text-3xl font-bold block mt-1" />
-            <p className="text-xs text-muted mt-1">entradas − saídas · {sum.net >= 0 ? "sobrou dinheiro" : "gastou mais do que entrou"}</p>
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-2 mt-2">
-          <p className="text-xs text-muted">
-            {sum.count} lançamentos{(sum.internal > 0 || moved > 0) && <> · {[sum.internal > 0 && `pagamentos de fatura (${brl(sum.internal)})`, moved > 0 && `transferências entre suas contas (${brl(moved)})`].filter(Boolean).join(" e ")} não contam como entrada nem saída</>}.
+        {/* Veredito */}
+        <div className="grid lg:grid-cols-[7fr_5fr] gap-4 lg:gap-12 py-7 border-b">
+          <h2 className="lede-title text-[30px] sm:text-[38px] lg:text-[44px] max-w-[22ch]"><span className="swap">{verdict}</span></h2>
+          <p className="text-muted text-sm max-w-[46ch] self-end">
+            <span className="swap">
+              {sum.count} lançamentos em {monthLabel}.
+              {(sum.internal > 0 || moved > 0) && <> {[sum.internal > 0 && `Pagamentos de fatura (${brl(sum.internal)})`, moved > 0 && `transferências entre suas contas (${brl(moved)})`].filter(Boolean).join(" e ")} não contam como entrada nem saída.</>}
+            </span>
           </p>
-          <Link href="/transactions" className="text-[var(--accent)] text-xs font-semibold inline-flex items-center gap-1 min-h-[44px]">Ver transações <ArrowRight size={12} /></Link>
         </div>
       </div>
 
-      {/* BENTO GRID */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-5">
+      {/* Razão do mês */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 border-b">
+        <LedgerCell label="Entradas" note={`o que entrou nas contas`}><Money value={sum.income} className="text-positive swap" /></LedgerCell>
+        <LedgerCell label="Saídas" note="gastos, Pix enviados e parcelas"><Money value={-sum.expense} className="swap" /></LedgerCell>
+        <LedgerCell label="Saldo do mês" note="entradas − saídas"><Money value={sum.net} colorize className="swap" /></LedgerCell>
+      </div>
+      <div className="flex justify-end">
+        <Link href="/transactions" className="text-[var(--accent)] text-[13px] font-medium inline-flex items-center gap-1 min-h-[44px]">Ver transações <ArrowRight size={14} /></Link>
+      </div>
 
-        {/* Patrimônio */}
-        <BentoCard span="lg:col-span-2" title="Patrimônio total"
-          action={<Badge tone={patrimonioDelta >= 0 ? "positive" : "danger"}><ArrowUpRight size={12} /> {patrimonioDelta.toFixed(1)}%</Badge>}>
-          <Money value={patrimonio} countUp className="text-3xl font-bold" />
-          <div className="h-14 -mx-1 mt-3">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={nwSeries}>
-                <defs><linearGradient id="pt" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="var(--accent)" stopOpacity={0.35} />
-                  <stop offset="100%" stopColor="var(--accent)" stopOpacity={0} />
-                </linearGradient></defs>
-                <Area type="monotone" dataKey="value" stroke="var(--accent)" strokeWidth={2.5} fill="url(#pt)" />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-          <p className="text-[11px] text-muted mt-1">Ativos {brl(nw.assets)} · Dívidas {brl(nw.debts)} (cartões {brl(nw.cards)} + empréstimos {brl(nw.loans)})</p>
-        </BentoCard>
-
-        {/* Fatura */}
-        <BentoCard span="lg:col-span-2" title="Fatura do cartão">
-          {!bill ? (
-            <p className="text-sm text-muted py-6 text-center">Nenhum cartão de crédito conectado.</p>
-          ) : (
-            <>
-              <div className="flex items-center gap-2 mb-1">
-                <InstDot conn={billConn} />
-                <span className="text-xs font-semibold truncate">{bill.a.name || billConn?.institution_name || "Cartão"}</span>
-              </div>
-              <Money value={bill.used} className="text-2xl font-bold" />
-              {billUse !== null ? (
-                <>
-                  <Progress value={billUse * 100} className="mt-3" />
-                  <p className="text-[11px] text-muted mt-1.5 num">{Math.round(billUse * 100)}% de {brl(bill.limit)}</p>
-                </>
-              ) : (
-                <p className="text-[11px] text-muted mt-2">Sem limite informado</p>
-              )}
-            </>
-          )}
-        </BentoCard>
-
-        {/* Meta · Reserva de emergência */}
-        <BentoCard span="lg:col-span-2" title="Meta · Reserva">
-          {reservaTarget <= 0 ? (
-            <>
-              <Money value={reservaCurrent} className="text-2xl font-bold" />
-              <p className="text-[11px] text-muted mt-2">Reserva líquida atual. Registre despesas para calcular a meta de 6 meses.</p>
-            </>
-          ) : (
-            <>
-              <div className="flex items-baseline gap-1.5">
-                <Money value={reservaCurrent} className="text-2xl font-bold" />
-                <span className="text-sm text-muted num">/ {brl(reservaTarget)}</span>
-              </div>
-              <Progress value={reservaCurrent} max={reservaTarget} className="mt-3" />
-              <p className="text-[11px] text-muted mt-1.5 num">{Math.round(reservaPct)}% de 6 meses de despesa 🛟</p>
-            </>
-          )}
-        </BentoCard>
-
-        {/* Contas */}
-        <BentoCard span="lg:col-span-3" title="Contas" action={<span className="text-muted text-[11px] font-medium">Open Finance</span>}>
-          {contas.length === 0 ? (
-            <p className="text-sm text-muted py-6 text-center">Nenhuma conta conectada.</p>
-          ) : (
-            <div className="divide-y divide-[var(--border)]">
-              {contas.map((a) => {
-                const conn = connById.get(a.connection_id);
-                return (
-                  <div key={a.id} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
-                    <InstDot conn={conn} size={34} />
-                    <div className="min-w-0">
-                      <div className="text-sm font-semibold truncate">{a.name || conn?.institution_name || "Conta"}</div>
-                      <div className="text-[11px] text-muted truncate">{conn?.institution_name ?? "—"}</div>
-                    </div>
-                    <Money value={a.balance} className="ml-auto font-bold" />
-                  </div>
-                );
-              })}
+      <div className="grid lg:grid-cols-[7fr_5fr] gap-x-14">
+        <div>
+          <Section icon={PiggyBank} title="Patrimônio"
+            action={<Link href="/portfolio" className="text-[var(--accent)] text-[13px] font-medium inline-flex items-center gap-1">Detalhar <ArrowRight size={14} /></Link>}>
+            <div className="flex items-baseline gap-3 flex-wrap">
+              <Money value={patrimonio} className="serif text-[52px] leading-none tracking-[-0.03em]" />
+              <Badge tone={patrimonioDelta >= 0 ? "positive" : "danger"}>{patrimonioDelta >= 0 ? "+" : ""}{patrimonioDelta.toFixed(1)}% em 45 dias</Badge>
             </div>
-          )}
-        </BentoCard>
+            <div className="h-24 -mx-1 mt-4">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={nwSeries}>
+                  <defs><linearGradient id="pt" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="var(--accent)" stopOpacity={0.16} />
+                    <stop offset="100%" stopColor="var(--accent)" stopOpacity={0} />
+                  </linearGradient></defs>
+                  <Area type="monotone" dataKey="value" stroke="var(--text)" strokeWidth={1.6} fill="url(#pt)" isAnimationActive={false} />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+            <div className="flex h-[5px] gap-[2px] rounded-full overflow-hidden mt-3" aria-hidden>
+              <i className="block" style={{ flex: Math.max(nw.assets, 1), background: "var(--accent)" }} />
+              <i className="block opacity-80" style={{ flex: Math.max(nw.debts, 0), background: "var(--danger)" }} />
+            </div>
+            <div className="flex justify-between text-xs text-muted mt-2 num">
+              <span>Ativos {brl(nw.assets)}</span>
+              <span>Dívidas {brl(nw.debts)} · cartões {brl(nw.cards)} + empréstimos {brl(nw.loans)}</span>
+            </div>
+          </Section>
 
-        {/* Fluxo de caixa */}
-        <BentoCard span="lg:col-span-3" title="Fluxo de caixa" action={<span className="text-muted text-[11px] font-medium">6 meses</span>}>
-          <div className="flex items-end gap-2.5 h-[130px] mt-1">
-            {flow.map((f, i) => (
-              <div key={i} className="flex-1 flex flex-col items-center gap-1.5 h-full justify-end">
-                <div className="flex items-end gap-1 h-full">
-                  <motion.div className="w-2.5 rounded-t-md" style={{ background: "var(--mint)" }}
-                    initial={{ height: 0 }} animate={{ height: `${(f.in / flowMax) * 100}%` }} transition={{ duration: 0.7, ease: "easeOut" }} />
-                  <motion.div className="w-2.5 rounded-t-md" style={{ background: "var(--danger)", opacity: 0.85 }}
-                    initial={{ height: 0 }} animate={{ height: `${(f.out / flowMax) * 100}%` }} transition={{ duration: 0.7, ease: "easeOut" }} />
-                </div>
-                <span className="text-[11px] text-muted capitalize">{f.label}</span>
-              </div>
-            ))}
-          </div>
-          <div className="flex gap-4 text-xs text-muted mt-2">
-            <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-sm" style={{ background: "var(--mint)" }} />Entradas</span>
-            <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-sm" style={{ background: "var(--danger)" }} />Saídas</span>
-          </div>
-        </BentoCard>
-
-        {/* Categorias */}
-        <BentoCard span="lg:col-span-4" title="Gastos por categoria" action={<Link href="/categories" className="text-[var(--accent)] text-xs font-semibold inline-flex items-center gap-1 min-h-[44px] -my-3 px-2 -mx-2">Ver todas <ArrowRight size={12} /></Link>}>
-          {topCats.length === 0 ? (
-            <p className="text-sm text-muted py-6 text-center">Sem gastos neste mês ainda.</p>
-          ) : (
-            <div className="space-y-3.5 mt-1">
-              {topCats.map((c) => (
-                <div key={c.name} className="flex items-center gap-3">
-                  <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ background: c.color, boxShadow: `0 0 10px color-mix(in srgb, ${c.color} 40%, transparent)` }} />
-                  <span className="text-sm font-semibold w-28 truncate">{c.name}</span>
-                  <div className="flex-1 h-2 rounded-full bg-[var(--card-2)] overflow-hidden">
-                    <motion.div className="h-full rounded-full" style={{ background: c.color }}
-                      initial={{ width: 0 }} animate={{ width: `${(c.value / catMax) * 100}%` }} transition={{ duration: 1, ease: "easeOut" }} />
-                  </div>
-                  <Money value={c.value} className="text-sm text-muted w-24 text-right" />
+          <Section icon={TrendingUp} title="Entradas e saídas" action={<span className="text-xs text-muted">últimos 6 meses</span>}>
+            <div className="flex items-end gap-3 h-[150px] border-b border-[var(--rule-strong)]" role="img" aria-label="Entradas e saídas dos últimos 6 meses">
+              {flow.map((f, i) => (
+                <div key={i} className="flex-1 flex items-end justify-center gap-1 h-full" title={`${f.label}: entradas ${brl(f.in)} · saídas ${brl(f.out)}`}>
+                  <div className="w-3 sm:w-4 rounded-t-[3px] bg-[var(--rule-strong)]" style={{ height: `${(f.in / flowMax) * 100}%` }} />
+                  <div className="w-3 sm:w-4 rounded-t-[3px]" style={{ height: `${(f.out / flowMax) * 100}%`, background: i === flow.length - 1 ? "var(--accent-fill)" : "var(--text)" }} />
                 </div>
               ))}
             </div>
-          )}
-        </BentoCard>
+            <div className="flex gap-3 mt-2">{flow.map((f, i) => <span key={i} className="flex-1 text-center text-[11px] text-muted num capitalize">{f.label}</span>)}</div>
+            <div className="flex gap-5 text-xs text-muted mt-3">
+              <span className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-[3px] bg-[var(--rule-strong)]" />Entradas</span>
+              <span className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-[3px] bg-[var(--text)]" />Saídas</span>
+              <span className="flex items-center gap-2"><i className="h-2.5 w-2.5 rounded-[3px] bg-[var(--accent-fill)]" />Saídas do mês atual</span>
+            </div>
+          </Section>
 
-        {/* Recentes */}
-        <BentoCard span="lg:col-span-2" title="Recentes" action={<Link href="/transactions" className="text-[var(--accent)] text-xs font-semibold inline-flex items-center gap-1 min-h-[44px] -my-3 px-2 -mx-2">Ver todas <ArrowRight size={12} /></Link>}>
-          {recent.length === 0 ? (
-            <p className="text-sm text-muted py-6 text-center">Nenhuma transação neste mês.</p>
-          ) : (
-            <AnimatedList className="divide-y divide-[var(--border)]">
-              {recent.map((t) => {
-                const emoji = t.category_id ? emojiById.get(t.category_id) : null;
-                return (
-                  <div key={t.id} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0 rounded-md">
-                    <span className="grid place-items-center h-9 w-9 rounded-lg text-base bg-[var(--card-2)] text-muted shrink-0">{emoji || <Wallet size={15} />}</span>
-                    <div className="min-w-0">
-                      <div className="text-sm font-semibold truncate">{t.description || "—"}</div>
-                      <div className="text-[11px] text-muted truncate">{resolver.label(t)}</div>
-                    </div>
-                    <Money value={t.amount} colorize className="ml-auto font-bold text-sm" />
+          <Section icon={ArrowLeftRight} title="Últimos lançamentos"
+            action={<Link href="/transactions" className="text-[var(--accent)] text-[13px] font-medium inline-flex items-center gap-1">Todas <ArrowRight size={14} /></Link>}>
+            {recent.length === 0 ? <p className="text-sm text-muted py-4">Nenhuma transação neste mês.</p> : (
+              <AnimatedList className="border-t">
+                {recent.map((t) => (
+                  <div key={t.id} className="grid grid-cols-[64px_1fr_auto] gap-4 items-baseline py-3 border-b text-sm">
+                    <span className="num text-xs text-muted">{shortDate(t.date)}</span>
+                    <span className="min-w-0"><span className="block truncate">{t.description || "—"}</span><span className="block text-xs text-muted truncate">{resolver.label(t)}</span></span>
+                    <Money value={t.amount} colorize className="text-sm" />
                   </div>
-                );
-              })}
-            </AnimatedList>
-          )}
-        </BentoCard>
+                ))}
+              </AnimatedList>
+            )}
+          </Section>
+        </div>
 
-        {/* Insight */}
-        <Link href="/transactions" className="lg:col-span-6 card card-peach p-5 animate-fade-up relative overflow-hidden">
-          <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] opacity-85 mb-3">
-            <Sparkles size={14} /> <ShinyText>Insight</ShinyText>
-          </div>
-          <p className="text-sm leading-relaxed max-w-2xl">
-            {topCats.length > 0
-              ? <>Sua maior despesa do mês é <b>{topCats[0].name}</b> ({brl(topCats[0].value)}). Definir um limite ajuda a manter o resultado no azul.</>
-              : <>Conecte mais contas ou registre transações para receber <b>insights personalizados</b> sobre seus gastos.</>}
-          </p>
-          <p className="text-xs opacity-80 mt-3 flex items-center gap-1">Ver transações <ArrowRight size={13} /></p>
-        </Link>
+        <div>
+          <Section icon={Tags} title="Para onde foi"
+            action={<Link href="/cashflow" className="text-[var(--accent)] text-[13px] font-medium inline-flex items-center gap-1">Fluxo <ArrowRight size={14} /></Link>}>
+            {topCats.length === 0 ? <p className="text-sm text-muted py-4">Sem gastos neste mês ainda.</p> : (
+              <ol className="grid gap-3.5">
+                {byCat.slice(0, 5).map((c, i) => (
+                  <li key={c.name} className="grid grid-cols-[22px_1fr_auto] gap-x-2.5 gap-y-1.5 items-baseline text-sm">
+                    <span className="num text-[11px] text-muted">{String(i + 1).padStart(2, "0")}</span>
+                    <span className="truncate">{c.name}</span>
+                    <Money value={c.value} className="text-sm" />
+                    <span className="col-start-2 col-span-2 h-[3px] rounded-full bg-[var(--border)] overflow-hidden">
+                      <i className="block h-full rounded-full grow-once" style={{ width: `${(c.value / catMax) * 100}%`, background: i === 0 ? "var(--accent-fill)" : "var(--text)" }} />
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </Section>
+
+          <Section icon={Wallet} title="Contas"
+            action={<Link href="/accounts" className="text-[var(--accent)] text-[13px] font-medium inline-flex items-center gap-1">Todas <ArrowRight size={14} /></Link>}>
+            {contas.length === 0 ? <p className="text-sm text-muted py-4">Nenhuma conta conectada.</p> : (
+              <div className="border-t">
+                {contas.map((a) => {
+                  const conn = connById.get(a.connection_id);
+                  return (
+                    <div key={a.id} className="flex items-center gap-3 py-3 border-b">
+                      <InstDot conn={conn} size={32} />
+                      <div className="min-w-0">
+                        <div className="text-sm truncate">{a.name || conn?.institution_name || "Conta"}</div>
+                        <div className="text-xs text-muted truncate">{conn?.institution_name ?? "—"}</div>
+                      </div>
+                      <Money value={a.balance} className="ml-auto text-sm" />
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </Section>
+
+          <Section icon={CreditCard} title="Fatura do cartão">
+            {!bill ? <p className="text-sm text-muted py-4">Nenhum cartão de crédito conectado.</p> : (
+              <>
+                <div className="flex items-center gap-3">
+                  <InstDot conn={billConn} size={32} />
+                  <span className="text-sm truncate">{bill.a.name || billConn?.institution_name || "Cartão"}</span>
+                  <Money value={bill.used} className="ml-auto text-sm" />
+                </div>
+                {billUse !== null
+                  ? <><Progress value={billUse * 100} className="mt-4" /><p className="text-xs text-muted mt-2 num">{Math.round(billUse * 100)}% de {brl(bill.limit)}</p></>
+                  : <p className="text-xs text-muted mt-2">Sem limite informado</p>}
+              </>
+            )}
+          </Section>
+
+          <Section icon={Target} title="Reserva de emergência">
+            <div className="flex items-baseline gap-2 flex-wrap">
+              <Money value={reservaCurrent} className="text-lg" />
+              {reservaTarget > 0 && <span className="text-sm text-muted num">de {brl(reservaTarget)}</span>}
+            </div>
+            {reservaTarget > 0
+              ? <><Progress value={reservaCurrent} max={reservaTarget} className="mt-4" /><p className="text-xs text-muted mt-2 num">{Math.round(reservaPct)}% de 6 meses de despesa</p></>
+              : <p className="text-xs text-muted mt-2">Reserva líquida atual. Registre despesas para calcular a meta de 6 meses.</p>}
+          </Section>
+        </div>
       </div>
     </div>
   );
 }
 
+function LedgerCell({ label, note, children }: { label: string; note: string; children: React.ReactNode }) {
+  return (
+    <div className="py-5 sm:px-6 sm:first:pl-0 border-t sm:border-t-0 sm:[&+&]:border-l first:border-t-0">
+      <p className="eyebrow">{label}</p>
+      <div className="num text-[26px] lg:text-[30px] font-medium tracking-[-0.03em] leading-tight mt-2.5 mb-1">{children}</div>
+      <p className="text-xs text-muted">{note}</p>
+    </div>
+  );
+}
 
+function Section({ icon: Icon, title, action, children }: { icon: LucideIcon; title: string; action?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <section className="pt-8 pb-2">
+      <div className="flex items-center gap-2.5 mb-4">
+        <span className="grid place-items-center h-[30px] w-[30px] shrink-0 rounded-lg border border-[var(--rule-strong)] text-tang"><Icon size={15} strokeWidth={1.75} /></span>
+        <h3 className="serif text-[24px] leading-none">{title}</h3>
+        {action && <div className="ml-auto">{action}</div>}
+      </div>
+      {children}
+    </section>
+  );
+}
 
 function InstDot({ conn, size = 20 }: { conn?: DbConnection; size?: number }) {
   const name = conn?.institution_name ?? "";
@@ -333,21 +334,9 @@ function InstDot({ conn, size = 20 }: { conn?: DbConnection; size?: number }) {
     return <img src={conn.institution_image} alt={name} className="rounded-lg shrink-0 object-cover" style={{ width: size, height: size }} />;
   }
   return (
-    <div className="rounded-lg grid place-items-center text-[var(--on-accent)] shrink-0 font-bold bg-[var(--accent-fill)]"
-      style={{ width: size, height: size, fontSize: size * 0.45 }} title={name || "Conta"}>
+    <div className="rounded-lg grid place-items-center text-[var(--on-accent)] shrink-0 font-semibold bg-[var(--accent-fill)]"
+      style={{ width: size, height: size, fontSize: size * 0.42 }} title={name || "Conta"}>
       {(name || "•").charAt(0).toUpperCase()}
-    </div>
-  );
-}
-
-function BentoCard({ span, title, action, children }: { span?: string; title: string; action?: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <div className={`card p-5 animate-fade-up ${span ?? ""}`}>
-      <div className="flex items-center justify-between mb-3">
-        <h3 className="text-[11px] font-semibold text-muted uppercase tracking-[0.14em]">{title}</h3>
-        {action}
-      </div>
-      {children}
     </div>
   );
 }

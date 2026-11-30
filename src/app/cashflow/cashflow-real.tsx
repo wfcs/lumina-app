@@ -1,13 +1,14 @@
 "use client";
 import { PageHeader } from "@/components/ui/page-header";
-import { Card, CardTitle } from "@/components/ui/card";
+import { CardTitle, Section } from "@/components/ui/card";
 import { Money } from "@/components/ui/money";
 import type { DbTransaction, UserCategory } from "@/lib/data";
 import { makeResolver } from "@/lib/cat-resolve";
 import { money } from "@/lib/format";
 import { useUI } from "@/lib/store";
 import { biggestJump, heatmap, kpis, recurring, topCategories, topCounterparties, topTransactions, weekendShare, type CfTx } from "@/lib/cashflow-stats";
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
+import { BarChart, Bar, Cell, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
+import { BarChart3, Coins, LayoutGrid, Sparkles, Tags, Users } from "lucide-react";
 import Link from "next/link";
 import { Heatmap, Ledger, Mosaic, Note, RankList, TopTx } from "./sections";
 import { countable, makeIsInternal } from "@/lib/internal-transfer";
@@ -61,46 +62,48 @@ export function CashflowReal({ transactions: all, categories }: { transactions: 
 
   return (
     <div>
-      <PageHeader title="Fluxo de Caixa" subtitle={`Entradas, saídas e para onde foi o dinheiro · ${period}`} />
+      <PageHeader title="Fluxo de caixa" subtitle={period}
+        lede={k.net >= 0
+          ? <>Em {keys.length} meses, sobraram <span className="hl">{money(k.net, fmt)}</span>.</>
+          : <>Em {keys.length} meses, saiu <span className="hl">{money(-k.net, fmt)}</span> a mais do que entrou.</>}
+        note="Transferências entre suas contas ficam fora das entradas e das saídas. O mês atual ainda está em andamento." />
 
       <Ledger k={k} months={keys.length} />
 
       {unc && unc.share >= 0.05 && (
-        <Link href="/transactions" className="card card-peach p-4 mb-5 flex flex-wrap items-center justify-between gap-2 text-sm">
+        <Link href="/transactions" className="press mt-6 rounded-xl border border-[color-mix(in_srgb,var(--accent-fill)_45%,var(--border))] bg-[color-mix(in_srgb,var(--accent-fill)_10%,transparent)] p-4 flex flex-wrap items-center justify-between gap-2 text-sm">
           <span><b>{pct(unc.share)} das saídas estão sem categoria</b> (<Money value={unc.value} />, {unc.count} transações) — os rankings abaixo ficam incompletos.</span>
-          <span className="font-bold">Categorizar agora →</span>
+          <span className="font-medium text-tang">Categorizar agora →</span>
         </Link>
       )}
 
-      <Card className="mb-5">
-        <CardTitle>Entradas × saídas por mês</CardTitle>
+      <Section>
+        <CardTitle icon={BarChart3} action={<span className="text-xs text-muted">entradas em cinza · saídas em tinta · mês atual em tangerina</span>}>Entradas e saídas por mês</CardTitle>
         <div className="h-56">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={months} barGap={4}>
               <XAxis dataKey="label" tick={{ fontSize: 12, fill: "var(--muted)" }} axisLine={false} tickLine={false} />
               <YAxis width={72} tick={{ fontSize: 11, fill: "var(--muted)" }} axisLine={false} tickLine={false} tickFormatter={(v: number) => money(v, "mil")} />
               <Tooltip contentStyle={tt} cursor={{ fill: "color-mix(in srgb, var(--text) 5%, transparent)" }} formatter={(v: number, n: string) => [money(v, fmt), n === "income" ? "Entradas" : "Saídas"]} />
-              <Bar dataKey="income" fill="var(--mint)" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="expense" fill="var(--danger)" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="income" fill="var(--rule-strong)" radius={[3, 3, 0, 0]} isAnimationActive={false} />
+              <Bar dataKey="expense" fill="var(--text)" radius={[3, 3, 0, 0]} isAnimationActive={false}>
+                {months.map((m, i) => <Cell key={m.label} fill={i === months.length - 1 && keys.includes(thisMonth) ? "var(--accent-fill)" : "var(--text)"} />)}
+              </Bar>
             </BarChart>
           </ResponsiveContainer>
         </div>
-        <div className="flex gap-4 text-xs text-muted mt-2">
-          <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-sm bg-[var(--mint)]" />Entradas</span>
-          <span className="flex items-center gap-1.5"><i className="h-2 w-2 rounded-sm bg-[var(--danger)]" />Saídas</span>
-        </div>
-      </Card>
+      </Section>
 
-      <div className="grid lg:grid-cols-2 gap-5 mb-5">
-        <RankList title="Top 10 categorias de gasto" items={cats.slice(0, 10)} highlight="Sem categoria"
+      <div className="grid lg:grid-cols-2 gap-x-14">
+        <RankList icon={Tags} title="Top 10 categorias de gasto" items={cats.slice(0, 10)} highlight="Sem categoria"
           sub={(r) => `${pct(r.share)}`} empty="Sem gastos no período." />
-        <RankList title="Top 10 pessoas e estabelecimentos" items={who}
+        <RankList icon={Users} title="Top 10 pessoas e estabelecimentos" items={who}
           sub={(r) => `${r.count}×`} empty="Sem gastos no período." />
       </div>
 
-      <Card className="mb-5">
-        <CardTitle>Padrões identificados</CardTitle>
-        <div className="grid md:grid-cols-3 gap-5">
+      <Section>
+        <CardTitle icon={Sparkles}>Padrões identificados</CardTitle>
+        <div className="grid md:grid-cols-3 border-t">
           <Note big={pct(weekend)} title="dos gastos caem no fim de semana">Sábado + domingo ÷ todas as saídas do período, pela data do lançamento.</Note>
           {jump ? (
             <Note big={`+${pct(jump.change)}`} title={`${jump.label} acima da média`}>
@@ -112,30 +115,30 @@ export function CashflowReal({ transactions: all, categories }: { transactions: 
             Mesmo recebedor e valor ±5% por 3+ meses seguidos.
           </Note>
         </div>
-        <div className="grid lg:grid-cols-[1.2fr_1fr] gap-6 mt-6">
+        <div className="grid lg:grid-cols-[1.2fr_1fr] gap-10 mt-8">
           <Heatmap grid={heatmap(inPeriod)} />
           <TopTx txs={bigTx} />
         </div>
-      </Card>
+      </Section>
 
-      <div className="grid lg:grid-cols-[1fr_2fr] gap-5">
-        <Card>
-          <CardTitle action={<Money value={k.income} className="text-positive font-bold" />}>Receitas</CardTitle>
+      <div className="grid lg:grid-cols-[1fr_2fr] gap-x-14">
+        <Section>
+          <CardTitle icon={Coins} action={<Money value={k.income} className="text-positive" />}>Receitas</CardTitle>
           <div className="space-y-2 mt-1">
             {byIncome.length === 0 && <p className="text-sm text-muted">Nenhuma entrada no período.</p>}
             {byIncome.map(([name, value]) => (
-              <div key={name} className="flex items-center gap-2 text-sm">
-                <span className="h-2.5 w-2.5 rounded-full bg-[var(--mint)]" />
+              <div key={name} className="flex items-center gap-2 text-sm py-2.5 border-b">
+                
                 <span className="flex-1 truncate">{name}</span>
-                <Money value={value} className="font-medium" />
+                <Money value={value} />
               </div>
             ))}
           </div>
-        </Card>
-        <Card>
-          <CardTitle>Para onde foi o dinheiro</CardTitle>
+        </Section>
+        <Section>
+          <CardTitle icon={LayoutGrid}>Para onde foi o dinheiro</CardTitle>
           {tiles.length === 0 ? <p className="text-sm text-muted">Sem gastos no período.</p> : <Mosaic items={tiles} />}
-        </Card>
+        </Section>
       </div>
     </div>
   );

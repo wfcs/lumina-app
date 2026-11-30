@@ -52,11 +52,10 @@ export default function UpgradePage() {
 
   return (
     <div className="min-h-screen grid place-items-center px-4 py-10 relative overflow-hidden">
-      <div className="orb h-80 w-80 -top-10 -left-10" style={{ background: "radial-gradient(circle, #F29A38, transparent 70%)" }} />
       <div className="relative w-full max-w-2xl">
         <div className="flex flex-col items-center text-center mb-6">
           <LuminaMark size={44} className="mb-3" />
-          <h1 className="font-display text-2xl font-bold">Seu período de teste terminou</h1>
+          <h1 className="font-display text-[40px] leading-tight">Seu período de teste terminou</h1>
           <p className="text-sm text-muted mt-1">Escolha um plano para continuar — ou resgate um token de acesso.</p>
         </div>
 
@@ -64,7 +63,7 @@ export default function UpgradePage() {
           {plans.map((p) => (
             <div key={p.id} className={`card p-5 ${p.featured ? "border-[var(--accent)]/50" : ""}`}>
               {p.featured && <span className="inline-block mb-2 px-2 py-0.5 rounded-full text-[10px] font-semibold border border-[var(--accent)]/30 bg-[var(--accent)]/10 text-[var(--accent)]">Recomendado</span>}
-              <div className="font-display font-bold text-lg">{p.name}</div>
+              <div className="font-display text-[24px] leading-none">{p.name}</div>
               <div className="flex items-baseline gap-1 mt-1 mb-3"><span className="text-2xl font-bold num">{p.price}</span><span className="text-muted text-sm">{p.per}</span></div>
               <ul className="space-y-1.5 mb-4">
                 {p.feats.map((f) => <li key={f} className="flex items-start gap-2 text-sm"><Check size={15} className="text-[var(--mint)] mt-0.5 shrink-0" /> {f}</li>)}

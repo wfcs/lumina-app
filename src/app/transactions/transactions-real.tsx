@@ -3,7 +3,6 @@ import { AnimatedList } from "@/components/fx/animated-list";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/ui/page-header";
-import { Card } from "@/components/ui/card";
 import { Money } from "@/components/ui/money";
 import { shortDate } from "@/lib/format";
 import type { DbTransaction, UserCategory } from "@/lib/data";
@@ -17,8 +16,8 @@ import { RulesList } from "./rules-list";
 import { Search } from "lucide-react";
 
 const MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
-const selectCls = "h-9 px-3 rounded-xl border border-[var(--border)] bg-[var(--card-2)] text-sm text-[var(--text)] outline-none focus:border-[var(--accent)]";
-const chipCls = (on: boolean) => `inline-flex items-center gap-2 h-9 px-3.5 rounded-full border text-sm font-semibold transition-colors ${on ? "bg-[var(--peach)] text-[var(--on-peach)] border-transparent" : "border-[var(--border)] bg-[var(--card)] hover:border-[var(--accent)]"}`;
+const selectCls = "h-9 px-3 rounded-[10px] border border-[var(--rule-strong)] bg-transparent text-[13px] text-[var(--text)] outline-none focus:border-[var(--accent)]";
+const chipCls = (on: boolean) => `inline-flex items-center gap-2 h-9 px-3.5 rounded-full border text-[13px] font-medium ${on ? "bg-[var(--text)] text-[var(--bg)] border-transparent" : "border-[var(--rule-strong)] hover:bg-[var(--card-2)]"}`;
 
 type View = "all" | "unc" | "rules";
 const toRuleTx = (t: DbTransaction): RuleTx => ({
@@ -109,9 +108,12 @@ export function TransactionsReal({ transactions, categories, rules }: { transact
 
   return (
     <div>
-      <PageHeader title="Transações" subtitle="Movimentações reais — classifique nas suas categorias" />
+      <PageHeader title="Transações" subtitle={`Movimentações reais · ${month === "all" ? `ano de ${year}` : `${MESES[Number(month) - 1].toLowerCase()} de ${year}`}`}
+        lede={inPeriod.length === 0 ? "Nenhuma transação neste período."
+          : <><span className="hl">{pctDone}%</span> do período já tem categoria. {uncategorized.length ? `Faltam ${uncategorized.length}.` : "Tudo categorizado."}</>}
+        note="A sugestão vem da categoria que o banco informou. Ao trocar uma categoria, o Lumina oferece criar uma regra para as próximas." />
 
-      <div className="flex flex-wrap items-center gap-2 mb-3">
+      <div className="flex flex-wrap items-center gap-2 py-5 border-b mb-0">
         <select value={year} onChange={(e) => setYear(e.target.value)} className={selectCls} aria-label="Ano">
           {years.length === 0 && <option value={year}>{year}</option>}
           {years.map((y) => <option key={y} value={y}>{y}</option>)}
@@ -123,10 +125,10 @@ export function TransactionsReal({ transactions, categories, rules }: { transact
         <button className={chipCls(view === "all")} aria-pressed={view === "all"} onClick={() => setView("all")}>Todas</button>
         <button className={chipCls(view === "unc")} aria-pressed={view === "unc"} onClick={() => setView("unc")}>
           Sem categoria
-          <span className={`num text-xs rounded-full px-2 ${uncategorized.length ? "bg-[var(--accent-fill)] text-[var(--on-accent)]" : "bg-[var(--card-2)]"}`}>{uncategorized.length}</span>
+          <span className="num text-[11px] opacity-70">{uncategorized.length}</span>
         </button>
         <button className={chipCls(view === "rules")} aria-pressed={view === "rules"} onClick={() => setView("rules")}>
-          Regras <span className="num text-xs rounded-full px-2 bg-[var(--card-2)] text-[var(--text)]">{rules.length}</span>
+          Regras <span className="num text-[11px] opacity-70">{rules.length}</span>
         </button>
         {view === "all" && (
           <select value={cat} onChange={(e) => setCat(e.target.value)} className={selectCls} aria-label="Categoria">
@@ -137,7 +139,7 @@ export function TransactionsReal({ transactions, categories, rules }: { transact
         {view !== "rules" && (
           <div className="relative flex-1 min-w-[160px] max-w-xs">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar..." aria-label="Buscar" className="w-full pl-9 pr-3 h-9 rounded-xl border border-[var(--border)] bg-[var(--card)] text-sm outline-none focus:border-[var(--accent)]" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar..." aria-label="Buscar" className="w-full pl-9 pr-3 h-9 rounded-[10px] border border-[var(--rule-strong)] bg-transparent text-[13px] outline-none focus:border-[var(--accent)]" />
           </div>
         )}
       </div>
@@ -145,32 +147,32 @@ export function TransactionsReal({ transactions, categories, rules }: { transact
       {view === "rules" ? <RulesList rules={rules} categories={categories} allTxs={ruleTxs} /> : (
         <>
           {view === "unc" && (
-            <div className="card card-peach p-5 mb-4 grid gap-5 md:grid-cols-[auto_1fr_auto] items-center">
-              <div><div className="num text-4xl font-bold leading-none">{uncategorized.length}</div><div className="text-xs font-semibold mt-1">sem categoria</div></div>
+            <div className="py-5 border-b grid gap-5 md:grid-cols-[auto_1fr_auto] items-center">
+              <div><div className="serif text-[52px] leading-none">{uncategorized.length}</div><div className="eyebrow mt-2">sem categoria</div></div>
               <div>
-                <div className="flex justify-between font-bold text-sm mb-2">
+                <div className="flex justify-between text-sm mb-2">
                   <span><Money value={uncOut} /> em saídas sem destino conhecido</span><span>{pctDone}% categorizado</span>
                 </div>
-                <div className="h-2.5 rounded-full bg-[color-mix(in_srgb,var(--on-peach)_14%,transparent)] overflow-hidden">
-                  <div className="h-full rounded-full bg-[#3E7B4F] transition-all duration-700" style={{ width: `${pctDone}%` }} />
+                <div className="h-[3px] rounded-full bg-[var(--border)] overflow-hidden">
+                  <div className="h-full rounded-full bg-[var(--text)] grow-once" style={{ width: `${pctDone}%` }} />
                 </div>
                 <p className="text-xs mt-2 text-muted">Categorize para o Fluxo de Caixa mostrar para onde o dinheiro vai de verdade. A sugestão vem da categoria do banco.</p>
               </div>
               {acceptable.length > 0 && (
-                <button onClick={acceptAll} className="h-10 px-4 rounded-xl bg-[var(--accent-fill)] text-[var(--on-accent)] text-sm font-bold">Aceitar {acceptable.length} sugestão(ões)</button>
+                <button onClick={acceptAll} className="h-10 px-4 rounded-[10px] bg-[var(--accent-fill)] text-[var(--on-accent)] text-sm font-semibold">Aceitar {acceptable.length} sugestão(ões)</button>
               )}
             </div>
           )}
 
-          <Card className="p-0 overflow-hidden">
+          <div>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="text-muted text-xs uppercase border-b border-[var(--border)]">
+                <thead className="eyebrow border-b rule-ink">
                   <tr>
-                    <th className="text-left font-medium p-3">Descrição</th>
+                    <th className="text-left font-medium py-3 pr-3">Descrição</th>
                     <th className="text-left font-medium p-3">Categoria</th>
                     <th className="text-left font-medium p-3 hidden sm:table-cell">Data</th>
-                    <th className="text-right font-medium p-3">Valor</th>
+                    <th className="text-right font-medium py-3 pl-3">Valor</th>
                   </tr>
                 </thead>
                 <AnimatedList as="tbody">
@@ -182,9 +184,9 @@ export function TransactionsReal({ transactions, categories, rules }: { transact
                   {rows.map((t) => {
                     const sug = !t.category_id ? suggestionFor(t) : undefined;
                     return (
-                      <tr key={t.id} className="border-b border-[var(--border)] last:border-0 hover:bg-[var(--card-2)]">
-                        <td className="p-3">
-                          <div className="font-medium">{t.description || "—"}</div>
+                      <tr key={t.id} className="border-b border-[var(--border)] hover:bg-[var(--card-2)]">
+                        <td className={`py-3 pr-3 ${t.category_id ? "" : "shadow-[inset_2px_0_0_var(--accent-fill)] pl-3"}`}>
+                          <div>{t.description || "—"}</div>
                           <div className="text-xs text-muted sm:hidden">{shortDate(t.date)}</div>
                         </td>
                         <td className="p-3">
@@ -208,20 +210,20 @@ export function TransactionsReal({ transactions, categories, rules }: { transact
                             {sug && (
                               <span className="text-xs text-muted">sugestão{" "}
                                 <button disabled={savingId === t.id} onClick={() => changeCat(t, sug.id)}
-                                  className="ml-1 rounded-md border border-dashed border-[var(--accent)] px-2 py-0.5 font-bold text-[var(--accent)] hover:bg-[var(--card)]">{sug.name}</button>
+                                  className="ml-1 rounded-full border border-[color-mix(in_srgb,var(--accent-fill)_60%,var(--border))] px-2.5 py-0.5 font-medium text-[var(--text)] hover:bg-[var(--card)]">{sug.name}?</button>
                               </span>
                             )}
                           </div>
                         </td>
                         <td className="p-3 hidden sm:table-cell text-muted">{shortDate(t.date)}</td>
-                        <td className="p-3 text-right"><Money value={t.amount} colorize className="font-semibold" /></td>
+                        <td className="py-3 pl-3 text-right"><Money value={t.amount} colorize /></td>
                       </tr>
                     );
                   })}
                 </AnimatedList>
               </table>
             </div>
-            <div className="flex flex-wrap gap-4 justify-between items-center p-3 border-t border-[var(--border)] text-sm">
+            <div className="flex flex-wrap gap-4 justify-between items-center py-4 text-sm">
               <span className="text-muted">{rows.length} transações</span>
               <div className="flex gap-4">
                 <span>Entradas <Money value={income} className="text-positive font-semibold" /></span>
@@ -229,7 +231,7 @@ export function TransactionsReal({ transactions, categories, rules }: { transact
                 <span>Saldo <Money value={income - expense} colorize className="font-semibold" /></span>
               </div>
             </div>
-          </Card>
+          </div>
         </>
       )}
 

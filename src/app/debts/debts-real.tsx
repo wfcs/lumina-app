@@ -1,11 +1,11 @@
 "use client";
+import { PageHeader } from "@/components/ui/page-header";
 import { Card } from "@/components/ui/card";
 import { useUI } from "@/lib/store";
 import type { DebtPlan, RankItem } from "@/lib/debt-plan";
 import { CARD_ALERT } from "@/lib/debt-plan";
 import { loanLabel } from "@/lib/labels";
 import { CountUp } from "@/components/fx/count-up";
-import { BorderGlow } from "@/components/fx/border-glow";
 import { Info } from "lucide-react";
 import { SettleLine, AmortizeBox, type SettleView, type AmortView } from "./settle-ui";
 import type { Tx } from "@/lib/settle";
@@ -32,7 +32,7 @@ function useMask() {
 /** Número grande dos KPIs: conta de 0 até o valor (React Bits · Count Up). */
 function Kpi({ v }: { v: number }) {
   const hide = useUI((s) => s.hideValues);
-  return <div className="text-2xl font-bold num my-1">{hide ? "••••" : <CountUp to={v} format={kpi} />}</div>;
+  return <div className="text-[26px] font-medium num mt-2.5 mb-1 tracking-[-0.03em]">{hide ? "••••" : <CountUp to={v} format={kpi} />}</div>;
 }
 
 function Bar({ share, color, track = "var(--card-2)", h = 6 }: { share: number; color: string; track?: string; h?: number }) {
@@ -109,18 +109,16 @@ export function DebtsReal({ plan, asOf, banks, settle }: { plan: DebtPlan; asOf:
 
   return (
     <div>
-      <div className="text-[11px] text-muted mb-1">Dívidas · dados até {asOfTxt} · valores em R$ · {banks.join(" e ") || "Open Finance"}</div>
-      <h1 className="text-xl md:text-2xl font-bold tracking-tight mb-5">
-        Você deve {mask(kpi(k.totalOwed))}
-        {top && top.kind === "loan" && <>; {pct(top.interestShare, 0)} dos juros do mês vêm de {loanLabel(top.name)} ({pct(top.rate, 2)} a.m.)</>}
-      </h1>
+      <PageHeader title="Dívidas" subtitle={`Cartões e empréstimos · dados até ${asOfTxt} · ${banks.join(" e ") || "Open Finance"}`}
+        lede={<>Você deve <span className="hl">{mask(kpi(k.totalOwed))}</span>{top && top.kind === "loan" ? <>. {pct(top.interestShare, 0)} dos juros do mês vêm de {loanLabel(top.name)}.</> : "."}</>}
+        note={top && top.kind === "loan" ? `${loanLabel(top.name)} custa ${pct(top.rate, 2)} a.m. A ordem abaixo começa pelo que mais pesa em juros. Recomendação apenas: o Lumina não faz pagamentos.` : "Recomendação apenas: o Lumina não faz pagamentos."} />
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
-        <Card className="p-4 card-peach"><div className="text-xs text-muted">Total devido</div><Kpi v={k.totalOwed} /><div className="text-xs text-muted">empréstimos {mask(kpi(k.loanBalance))} + faturas {mask(kpi(k.billsToConfirm))}</div></Card>
-        <Card className="p-4"><div className="text-xs text-muted">Juros do mês (est.)</div><Kpi v={k.monthlyInterest} /><div className="text-xs text-muted">custo médio {pct(k.avgRate)} a.m. sobre o saldo</div></Card>
-        <Card className="p-4"><div className="text-xs text-muted">Parcelas do mês{plan.activeLoans.some((l) => l.installmentEstimated) ? " (est.)" : ""}</div><Kpi v={k.monthlyInstallments} /><div className="text-xs text-muted">{plan.activeLoans.length} contrato(s) · último em {my(k.lastDueDate)}</div></Card>
-        <Card className="p-4"><div className="text-xs text-muted">Faturas a confirmar</div><Kpi v={k.billsToConfirm} />
-          <div className="text-xs">{k.billsToConfirmCount > 0 ? <Pill tone="danger">{k.billsToConfirmCount} sem pagamento visível</Pill> : <span className="text-muted">nenhuma pendente</span>}</div></Card>
+      <div className="grid grid-cols-2 lg:grid-cols-4 border-b mb-6">
+        <div className="py-5 pr-4 lg:px-5 lg:first:pl-0"><div className="eyebrow">Total devido</div><Kpi v={k.totalOwed} /><div className="text-xs text-muted">empréstimos {mask(kpi(k.loanBalance))} + faturas {mask(kpi(k.billsToConfirm))}</div></div>
+        <div className="py-5 pr-4 lg:px-5 lg:border-l"><div className="eyebrow">Juros do mês (est.)</div><Kpi v={k.monthlyInterest} /><div className="text-xs text-muted">custo médio {pct(k.avgRate)} a.m. sobre o saldo</div></div>
+        <div className="py-5 pr-4 lg:px-5 lg:border-l"><div className="eyebrow">Parcelas do mês{plan.activeLoans.some((l) => l.installmentEstimated) ? " (est.)" : ""}</div><Kpi v={k.monthlyInstallments} /><div className="text-xs text-muted">{plan.activeLoans.length} contrato(s) · último em {my(k.lastDueDate)}</div></div>
+        <div className="py-5 pr-4 lg:px-5 lg:border-l"><div className="eyebrow">Faturas a confirmar</div><Kpi v={k.billsToConfirm} />
+          <div className="text-xs">{k.billsToConfirmCount > 0 ? <Pill tone="danger">{k.billsToConfirmCount} sem pagamento visível</Pill> : <span className="text-muted">nenhuma pendente</span>}</div></div>
       </div>
 
       {plan.ranking.length > 0 && (
@@ -128,7 +126,7 @@ export function DebtsReal({ plan, asOf, banks, settle }: { plan: DebtPlan; asOf:
           <div className="font-semibold">Ordem recomendada</div>
           <div className="text-xs text-muted mb-1">O que pagar primeiro?</div>
           {plan.ranking.map((r, i) => i === 0
-            ? <BorderGlow key={i} className="px-3 -mx-3 my-1"><RankRow item={r} pos={1} mask={mask} settle={settle} /></BorderGlow>
+            ? <div key={i} className="px-3 -mx-3 my-1 rounded-xl border border-[color-mix(in_srgb,var(--accent-fill)_50%,var(--border))]"><RankRow item={r} pos={1} mask={mask} settle={settle} /></div>
             : <RankRow key={i} item={r} pos={i + 1} mask={mask} settle={settle} />)}
           {plan.settledBills.length > 0 && (
             <div className="mt-2 pt-3 border-t border-[var(--border)]">

@@ -1,5 +1,4 @@
-// Adaptado de React Bits — Border Glow (https://reactbits.dev/components/border-glow).
-// Borda com luz girando (ciano → pêssego) para marcar a ação nº 1. Parada sob "reduzir movimento".
+// Antes: borda com luz girando sem parar. Removido no redesign; a ação principal se destaca pela cor (tangerina).
 export function BorderGlow({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <div className={`border-glow ${className}`}>{children}</div>;
+  return <div className={className}>{children}</div>;
 }

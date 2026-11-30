@@ -6,20 +6,18 @@ import { Landmark, FileUp, ArrowRight, ShieldCheck, Clock } from "lucide-react";
 export function ConnectChoice({ canOpenFinance }: { canOpenFinance: boolean }) {
   return (
     <div className="min-h-screen grid place-items-center px-4 relative overflow-hidden">
-      <div className="orb h-80 w-80 -top-10 -left-10" style={{ background: "radial-gradient(circle, #F29A38, transparent 70%)" }} />
-      <div className="orb h-72 w-72 bottom-0 right-0 animate-float" style={{ background: "radial-gradient(circle, #3E7B4F, transparent 70%)" }} />
 
       <div className="relative w-full max-w-lg">
         <div className="flex flex-col items-center text-center mb-6">
           <LuminaMark size={44} className="mb-3" />
-          <h1 className="font-display text-2xl font-bold">Como deseja trazer seus dados?</h1>
+          <h1 className="font-display text-[40px] leading-tight">Como deseja trazer seus dados?</h1>
           <p className="text-sm text-muted mt-1">Conecte ao menos uma fonte para ver seu painel com dados reais.</p>
         </div>
 
         <div className="space-y-3">
           {canOpenFinance && (
             <Link href="/connect/openfinance" className="card p-5 flex items-center gap-4 hover:border-[var(--accent)]/50 transition-colors group">
-              <div className="h-12 w-12 rounded-2xl grid place-items-center shrink-0 shadow-glow-violet" style={{ background: "var(--accent-fill)", color: "var(--on-accent)" }}>
+              <div className="h-12 w-12 rounded-2xl grid place-items-center shrink-0" style={{ background: "var(--accent-fill)", color: "var(--on-accent)" }}>
                 <Landmark size={22} />
               </div>
               <div className="flex-1 min-w-0">

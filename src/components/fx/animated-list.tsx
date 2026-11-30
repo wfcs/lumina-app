@@ -1,13 +1,11 @@
 "use client";
-// Adaptado de React Bits — Animated List (https://reactbits.dev/components/animated-list).
-// Linhas entram em sequência (uma vez) e as setas ↑/↓ movem o foco entre elas.
-import { motion, useReducedMotion } from "framer-motion";
-import { Children, useRef } from "react";
+// Lista navegável por teclado (↑/↓ movem o foco entre as linhas).
+// A cascata de entrada foi removida no redesign: listas são abertas muitas vezes por dia.
+import { Children, cloneElement, isValidElement, useRef } from "react";
 
-export function AnimatedList({ children, className = "", as = "div", stagger = 0.04 }: {
+export function AnimatedList({ children, className = "", as = "div" }: {
   children: React.ReactNode; className?: string; as?: "div" | "tbody"; stagger?: number;
 }) {
-  const reduce = useReducedMotion();
   const ref = useRef<HTMLElement>(null);
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
@@ -18,18 +16,16 @@ export function AnimatedList({ children, className = "", as = "div", stagger = 0
     e.preventDefault();
     next.focus();
   };
-  const Item = as === "tbody" ? motion.tr : motion.div;
   const Wrap = as as any;
   return (
     <Wrap ref={ref} className={className} onKeyDown={onKey}>
-      {Children.toArray(children).map((child, i) => {
+      {Children.toArray(children).map((child) => {
+        if (!isValidElement(child)) return child;
         const el = child as React.ReactElement<any>;
-        return (
-          <Item key={el.key ?? i} data-al-item tabIndex={0} {...(el.props ?? {})}
-            className={`${el.props?.className ?? ""} outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/60`}
-            initial={reduce || i > 20 ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.28, delay: Math.min(i, 20) * stagger, ease: "easeOut" }} />
-        );
+        return cloneElement(el, {
+          "data-al-item": true, tabIndex: 0,
+          className: `${el.props?.className ?? ""} outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/60`,
+        });
       })}
     </Wrap>
   );
