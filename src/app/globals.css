@@ -155,12 +155,22 @@ button:not(:disabled):active, [role="button"]:active, a.press:active, .press:act
 
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
+/* Spinner de carregamento entre páginas: aparece só se a espera passar de 150 ms (sem piscar em trocas rápidas). */
+.loading-wait { animation: fade 200ms var(--ease-out) 150ms both; }
+.spinner {
+  width: 28px; height: 28px; border-radius: 9999px;
+  border: 2px solid var(--border); border-top-color: var(--accent-fill);
+  animation: spin 800ms linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
 @media (prefers-reduced-motion: reduce) {
   .swapping .swap { transform: none; filter: none; }
   .intro .masthead-title, .intro .lede-title { animation: fade 300ms ease both; }
   .grow-once, [class*="animate-[grow"] { animation: none !important; }
   .sheet-panel, .sheet-panel[data-open="true"] { transition: opacity 200ms ease; }
   button:active, [role="button"]:active, a.press:active, .press:active { transform: none; }
+  .spinner { animation-duration: 1600ms; } /* continua girando: é o único sinal de que algo está acontecendo */
 }
 
 /* Valor grande em serifa (ex.: patrimônio): serifa vence a mono, mantendo algarismos alinhados */

@@ -2,6 +2,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { buildRule, planRuleApplication, type RuleMethod, type StoredRule } from "@/lib/rules";
 import { loadRuleTxs, writeRulePlan } from "@/server/rules-store";
+import { autocategorize } from "@/server/autocategorize";
 
 async function userClient() {
   const supabase = createClient();
@@ -78,6 +79,7 @@ export async function setRuleEnabled(id: string, enabled: boolean) {
   const { supabase, user } = await userClient();
   if (!user) return { error: "Não autenticado." };
   const { error } = await supabase.from("rules").update({ enabled }).eq("id", id).eq("user_id", user.id);
+  if (!error && enabled) await autocategorize(); // regra religada vale para o que estiver sem categoria
   return error ? { error: error.message } : { ok: true };
 }
 

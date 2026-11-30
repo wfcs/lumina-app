@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getApiKey, pluggyConfigured } from "@/server/pluggy";
 import { syncItem } from "@/server/sync";
+import { autocategorize } from "@/server/autocategorize";
 
 export async function POST(request: Request) {
   if (!pluggyConfigured()) {
@@ -17,6 +18,7 @@ export async function POST(request: Request) {
   try {
     const apiKey = await getApiKey();
     const result = await syncItem(supabase, user.id, itemId, apiKey);
+    await autocategorize();
     return NextResponse.json({ ok: true, ...result });
   } catch (e) {
     return NextResponse.json({ error: String(e) }, { status: 500 });

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { parseStatement } from "@/server/statement-parser";
 import { upsertTransactions } from "@/server/tx-upsert";
+import { autocategorize } from "@/server/autocategorize";
 
 // POST /api/import  (multipart: file)
 // Importa um extrato OFX/CSV → conexão "manual" + conta + transações.
@@ -78,6 +79,7 @@ export async function POST(request: Request) {
       source: "import",
     }));
     await upsertTransactions(supabase, rows);
+    await autocategorize();
 
     return NextResponse.json({ ok: true, account: parsed.accountName, transactions: rows.length });
   } catch (e) {

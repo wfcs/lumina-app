@@ -4,6 +4,7 @@ import { bancoMcpConfigured, syncBancoMcp } from "@/server/bancomcp";
 import { pluggyConfigured } from "@/server/pluggy";
 import { resyncUser } from "@/server/sync";
 import { canUseOpenFinance } from "@/lib/access";
+import { autocategorize } from "@/server/autocategorize";
 
 export async function POST() {
   const supabase = createClient();
@@ -23,5 +24,6 @@ export async function POST() {
   if (!bancoMcpConfigured() && !pluggyConfigured()) {
     return NextResponse.json({ ok: true, accounts: 0, transactions: 0, note: "Nenhum provedor configurado." });
   }
+  await autocategorize().catch((e) => errors.push(`Categorização: ${e}`));
   return NextResponse.json({ ok: errors.length === 0, accounts, transactions, errors });
 }

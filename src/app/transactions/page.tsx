@@ -1,5 +1,4 @@
 import { createClient } from "@/lib/supabase/server";
-import { autocategorize } from "@/server/autocategorize";
 import { getTransactions, getUserCategories, hasConnection } from "@/lib/data";
 import { TransactionsReal } from "./transactions-real";
 import { TransactionsMock } from "./transactions-mock";
@@ -11,8 +10,6 @@ import type { StoredRule } from "@/lib/rules";
 export default async function TransactionsPage() {
   if (!(await hasConnection())) return <TransactionsMock />;
   const supabase = createClient();
-  await supabase.rpc("ensure_default_categories");
-  await autocategorize();
   const [transactions, categories, rulesRes] = await Promise.all([
     getTransactions(8000), getUserCategories(),
     supabase.from("rules").select("id, name, priority, enabled, conditions, actions").order("priority"),
