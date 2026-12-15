@@ -35,10 +35,17 @@ export function pct(value: number, digits = 1) {
   return `${s}${value.toFixed(digits)}%`;
 }
 
+// "2026-12-15" é data de calendário. new Date() a lê como meia-noite UTC, que em Brasília
+// ainda é 14/12 21h — a tela mostrava o dia anterior. Fixa meio-dia local do dia informado.
+function calendarDate(iso: string): Date {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12) : new Date(iso);
+}
+
 export function shortDate(iso: string) {
-  return new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
+  return calendarDate(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
 }
 
 export function monthLabel(iso: string) {
-  return new Date(iso).toLocaleDateString("pt-BR", { month: "short", year: "numeric" });
+  return calendarDate(iso).toLocaleDateString("pt-BR", { month: "short", year: "numeric" });
 }

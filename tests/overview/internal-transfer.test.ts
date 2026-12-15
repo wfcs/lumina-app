@@ -43,3 +43,25 @@ describe("Transferência entre contas próprias não conta como entrada nem saí
     expect(k.net).toBe(4700);
   });
 });
+
+describe("Pagamento de fatura de cartão conectado também é entre contas", () => {
+  const isInternal = makeIsInternal(cats);
+
+  it("débito na conta: 'Pagamento de fatura' / 'FATURA PAGA ITAU' não é despesa (as compras já contam)", () => {
+    expect(isInternal(tx({ amount: -397.37, description: "Pagamento de fatura", category: "Transfers" }))).toBe(true);
+    expect(isInternal(tx({ amount: -251.8, description: "Pagamento de fatura FATURA PAGA ITAU MULTIPLO" }))).toBe(true);
+    expect(isInternal(tx({ amount: -120, description: "FATURA PAGA ITAU MULTIPLO", category_id: "mercado" }))).toBe(true);
+  });
+  it("crédito no cartão: 'Pagamento recebido' não é renda, mesmo categorizado como Renda", () => {
+    expect(isInternal(tx({ amount: 397.37, description: "Pagamento recebido", category: "Credit card payment", category_id: "mercado" }))).toBe(true);
+    expect(isInternal(tx({ amount: 436.18, description: "Pagamento recebido", category: "Pagamento de cartão de crédito" }))).toBe(true);
+  });
+  it("boleto de cartão/financeira não conectado continua despesa", () => {
+    expect(isInternal(tx({ amount: -543.38, description: "Pagamento de boleto CARTOES CAIXA RENEGO", category: "Pagamento de cartão de crédito" }))).toBe(false);
+    expect(isInternal(tx({ amount: -1251.62, description: "Pagamento de boleto BANCO C6 S.A.", category: "Credit card payment" }))).toBe(false);
+    expect(isInternal(tx({ amount: -205.74, description: "Transferência enviada pelo Pix|PAGALEVE", category: "Credit card payment" }))).toBe(false);
+  });
+  it("'Pix recebido' comum segue sendo entrada", () => {
+    expect(isInternal(tx({ amount: 300, description: "Pix recebido FULANO", category: "Transfer - PIX" }))).toBe(false);
+  });
+});
