@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { activeAccounts } from "./active-accounts";
+import { isPendingDebit } from "@/server/tx-pending";
 
 export interface DbAccount {
   id: string; connection_id: string; type: string | null; subtype: string | null;
@@ -14,6 +15,8 @@ export interface DbTransaction {
   type: string | null; date: string; category: string | null; category_id: string | null;
   /** migração 20261129120000; ausentes enquanto não aplicada */
   counterparty_name?: string | null; category_source?: string | null;
+  /** Débito agendado em conta corrente que o banco ainda não descontou (status PENDING). */
+  pending?: boolean;
 }
 
 export async function hasConnection(): Promise<boolean> {
@@ -42,12 +45,16 @@ export async function getAccounts(): Promise<DbAccount[]> {
   return activeAccounts(data ?? [], conns ?? []);
 }
 
-export async function getTransactions(limit = 200): Promise<DbTransaction[]> {
+export async function getTransactions(
+  limit = 200, opts: { includePending?: boolean } = {},
+): Promise<DbTransaction[]> {
   // O Supabase devolve no máximo 1.000 linhas por consulta: lê em páginas até `limit`.
+  // Pendentes de conta corrente ficam de fora por padrão: não são saída realizada.
   const supabase = createClient();
-  const out: DbTransaction[] = [];
+  const out: (DbTransaction & { status?: string | null })[] = [];
   const BASE = "id, account_id, description, amount, type, date, category, category_id";
-  let cols = `${BASE}, counterparty_name, category_source`;
+  let cols = `${BASE}, counterparty_name, category_source, status`;
+  const accTypes = supabase.from("accounts").select("id, type");
   for (let from = 0; from < limit; from += 1000) {
     const to = Math.min(from + 1000, limit) - 1;
     const page = () => supabase.from("transactions").select(cols)
@@ -57,7 +64,9 @@ export async function getTransactions(limit = 200): Promise<DbTransaction[]> {
     out.push(...((data ?? []) as unknown as DbTransaction[]));
     if (!data || data.length < to - from + 1) break;
   }
-  return out;
+  const typeOf = new Map(((await accTypes).data ?? []).map((a: any) => [a.id as string, a.type as string | null]));
+  const rows = out.map(({ status, ...t }) => ({ ...t, pending: isPendingDebit({ status }, typeOf.get(t.account_id)) }));
+  return opts.includePending ? rows : rows.filter((t) => !t.pending);
 }
 
 export interface UserCategory {
@@ -127,6 +136,7 @@ export async function getBankTransactions(days = 120): Promise<{ id: string; dat
   const ids = accounts.filter((a) => (a.type ?? "").toUpperCase() !== "CREDIT").map((a) => a.id);
   if (ids.length === 0) return [];
   const { data } = await supabase.from("transactions").select("id, date, amount, description")
-    .in("account_id", ids).gte("date", since).order("date", { ascending: false }).limit(1000);
+    .in("account_id", ids).gte("date", since).or("status.is.null,status.neq.PENDING")
+    .order("date", { ascending: false }).limit(1000);
   return (data ?? []).map((t: any) => ({ ...t, amount: Number(t.amount) }));
 }

@@ -73,9 +73,11 @@ export function TransactionsReal({ transactions, categories, rules }: { transact
 
   // Totais sem as transferências entre contas próprias (só mudam o dinheiro de lugar).
   const isInternal = useMemo(() => makeIsInternal(categories), [categories]);
-  const income = rows.filter((t) => t.amount > 0 && !isInternal(t)).reduce((s, t) => s + t.amount, 0);
-  const expense = rows.filter((t) => t.amount < 0 && !isInternal(t)).reduce((s, t) => s + Math.abs(t.amount), 0);
-  const uncOut = uncategorized.filter((t) => t.amount < 0 && !isInternal(t)).reduce((s, t) => s + Math.abs(t.amount), 0);
+  // Pendente (débito agendado ainda não descontado) aparece na lista, mas não soma.
+  const realized = (t: DbTransaction) => !isInternal(t) && !t.pending;
+  const income = rows.filter((t) => t.amount > 0 && realized(t)).reduce((s, t) => s + t.amount, 0);
+  const expense = rows.filter((t) => t.amount < 0 && realized(t)).reduce((s, t) => s + Math.abs(t.amount), 0);
+  const uncOut = uncategorized.filter((t) => t.amount < 0 && realized(t)).reduce((s, t) => s + Math.abs(t.amount), 0);
   const pctDone = inPeriod.length ? Math.round(((inPeriod.length - uncategorized.length) / inPeriod.length) * 100) : 100;
   const acceptable = uncategorized.map((t) => ({ t, s: suggestionFor(t) })).filter((x) => x.s);
 
@@ -216,7 +218,14 @@ export function TransactionsReal({ transactions, categories, rules }: { transact
                           </div>
                         </td>
                         <td className="p-3 hidden sm:table-cell text-muted">{shortDate(t.date)}</td>
-                        <td className="py-3 pl-3 text-right"><Money value={t.amount} colorize /></td>
+                        <td className="py-3 pl-3 text-right">
+                          {t.pending ? (
+                            <span className="inline-flex flex-col items-end gap-0.5" title="Débito agendado: o banco ainda não descontou. Não entra nas saídas.">
+                              <Money value={t.amount} className="text-muted" />
+                              <span className="text-[11px] text-muted">a descontar</span>
+                            </span>
+                          ) : <Money value={t.amount} colorize />}
+                        </td>
                       </tr>
                     );
                   })}

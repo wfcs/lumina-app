@@ -11,7 +11,7 @@ export default async function TransactionsPage() {
   if (!(await hasConnection())) return <TransactionsMock />;
   const supabase = createClient();
   const [transactions, categories, rulesRes] = await Promise.all([
-    getTransactions(8000), getUserCategories(),
+    getTransactions(8000, { includePending: true }), getUserCategories(),
     supabase.from("rules").select("id, name, priority, enabled, conditions, actions").order("priority"),
   ]);
   const rules = (rulesRes.data ?? []) as StoredRule[];

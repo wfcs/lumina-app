@@ -4,6 +4,7 @@ import {
 import { counterparty, txExtras } from "./mappers";
 import { saveExtras } from "./sync-extras";
 import { upsertTransactions } from "./tx-upsert";
+import { txStatus } from "./tx-pending";
 
 type DB = any; // SupabaseClient com sessão do usuário
 
@@ -71,6 +72,7 @@ export async function syncItem(supabase: DB, userId: string, itemId: string, api
           date: (t.date ?? "").slice(0, 10),
           category: t.category ?? null,
           currency: t.currencyCode ?? "BRL",
+          status: txStatus(t),
           ...txExtras(t),
           ...counterparty(t),
         }));

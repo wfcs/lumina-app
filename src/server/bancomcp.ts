@@ -3,6 +3,7 @@ import { mapStatus, signedAmount } from "./pluggy";
 import { counterparty, flattenLoans, txExtras } from "./mappers";
 import { saveExtras } from "./sync-extras";
 import { upsertTransactions } from "./tx-upsert";
+import { staleTransactionIds, txStatus } from "./tx-pending";
 
 const BASE = process.env.BANCOMCP_BASE_URL ?? "https://api.mcp.ai";
 const OF = `${BASE}/api/openfinance`;
@@ -99,6 +100,22 @@ export async function disconnectBank(item: string) {
   return call("/connections/disconnect", { item });
 }
 
+async function pruneStale(supabase: any, accountId: string, returned: Set<string>, since: string) {
+  const { data: stored, error } = await supabase.from("transactions")
+    .select("id, pluggy_transaction_id, date, status")
+    .eq("account_id", accountId).like("pluggy_transaction_id", "bancomcp:%").gt("date", since)
+    .limit(10000);
+  if (error || !stored?.length) return; // sem a coluna status ainda: não arrisca apagar
+  const { data: links } = await supabase.from("debt_settlements").select("transaction_id")
+    .not("transaction_id", "is", null);
+  const protectedIds = new Set<string>((links ?? []).map((l: any) => String(l.transaction_id)));
+  const ids = staleTransactionIds(stored, returned, since, protectedIds);
+  for (let i = 0; i < ids.length; i += 200) {
+    const { error: delErr } = await supabase.from("transactions").delete().in("id", ids.slice(i, i + 200));
+    if (delErr) { console.warn("[bancomcp] remover pendentes substituídos:", delErr.message); return; }
+  }
+}
+
 function num(v: any): number { const n = Number(v); return Number.isFinite(n) ? n : 0; }
 
 // Sincroniza tudo do contexto da workspace key → Supabase (reusa as tabelas).
@@ -169,6 +186,7 @@ export async function syncBancoMcp(supabase: any, userId: string) {
               date: String(t.date ?? t.postedAt ?? "").slice(0, 10),
               category: t.category ?? t.categoryName ?? null,
               currency: t.currencyCode ?? t.currency ?? "BRL",
+              status: txStatus(t),
               ...txExtras(t),
               ...counterparty(t),
             };
@@ -176,6 +194,10 @@ export async function syncBancoMcp(supabase: any, userId: string) {
           if (rows.length) {
             await upsertTransactions(supabase, rows);
             txCount += rows.length;
+            // Extrato completo (abaixo do teto de páginas): remove pendentes que o banco substituiu.
+            if (txs.length < 10000) {
+              await pruneStale(supabase, savedAcc.id, new Set(rows.map((r: any) => r.pluggy_transaction_id)), since);
+            }
           }
         }
       } catch { /* extrato pode estar coletando ainda */ }

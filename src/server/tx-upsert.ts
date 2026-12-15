@@ -5,6 +5,7 @@ type DB = any;
 const PHASE0_COLUMNS = [
   "installment_number", "installment_total", "original_description", "source",
   "counterparty_name", "counterparty_doc_masked", // migração 20261129120000
+  "status", // migração 20261215120000
 ] as const;
 
 export async function upsertTransactions(supabase: DB, rows: Record<string, unknown>[]) {
